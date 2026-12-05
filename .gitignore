@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*.pyc
+.venv/
+backend/.venv/
+*.egg-info/
+.pytest_cache/
+backend/.pytest_cache/
+
+# Databases & Vector Stores
+*.db
+*.db-shm
+*.db-wal
+chroma_db/
+backend/chroma_db/
+
+# Uploaded Resumes & Local Scratch Scripts
+latest_resume.pdf
+backend/latest_resume.pdf
+backend/audit_test.py
+backend/check_matching.py
+
+# Environment Variables
+.env
+backend/.env
+
+# Poetry
+poetry.lock
+
+# Node & Frontend Build
+node_modules/
+frontend/node_modules/
+dist/
+frontend/dist/
+
+# DeepEval & Logs
+.deepeval/
+backend/.deepeval/
+*.log
+
+# IDE & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
