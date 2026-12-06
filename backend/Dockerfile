@@ -24,6 +24,9 @@ RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTr
 
 COPY . .
 
-EXPOSE 8000
+# Ensure non-root runtime users (e.g. Hugging Face Spaces uid 1000) can write SQLite, ChromaDB, and PDFs
+RUN chmod -R a+rwX /app
 
-CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-8000}"]
+EXPOSE 7860
+
+CMD ["sh", "-c", "uvicorn main:app --host 0.0.0.0 --port ${PORT:-7860}"]
