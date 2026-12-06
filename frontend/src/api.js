@@ -1,6 +1,8 @@
 import { getLlmConfig } from './llmConfig'
 
-const BASE_URL = 'http://localhost:8000'
+export const API_BASE_URL = (
+  import.meta.env.VITE_API_URL || 'http://localhost:8000'
+).replace(/\/+$/, '')
 
 export function apiFetch(path, options = {}) {
   const { model, apiKey } = getLlmConfig()
@@ -13,5 +15,5 @@ export function apiFetch(path, options = {}) {
     headers['X-Llm-Api-Key'] = apiKey
   }
 
-  return fetch(`${BASE_URL}${path}`, { ...options, headers })
+  return fetch(`${API_BASE_URL}${path}`, { ...options, headers })
 }
