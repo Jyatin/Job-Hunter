@@ -1,7 +1,9 @@
+import os
 import re
 import uuid
 import json
-from fastapi import APIRouter, UploadFile, File, HTTPException
+from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
+from dependencies import get_llm_config, LLMConfig
 from pydantic import BaseModel
 from pypdf import PdfReader
 from io import BytesIO
@@ -63,16 +65,19 @@ async def latest_cv():
 
 
 @router.post("/import")
-async def import_cv(file: UploadFile = File(...)):
+async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_llm_config)):
     """Extract text from a PDF, parse into CVProfile, save to SQLite and index in ChromaDB."""
-    if not file.filename.endswith(".pdf"):
+    if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
 
     content = await file.read()
-    with open("latest_resume.pdf", "wb") as f:
-        f.write(content)
-    reader = PdfReader(BytesIO(content))
-    raw_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    try:
+        with open("latest_resume.pdf", "wb") as f:
+            f.write(content)
+        reader = PdfReader(BytesIO(content))
+        raw_text = "\n".join(page.extract_text() or "" for page in reader.pages)
+    except Exception as exc:
+        raise HTTPException(status_code=422, detail=f"Could not read PDF file: {exc}")
 
     if not raw_text.strip():
         raise HTTPException(status_code=422, detail="Unable to extract text from this PDF.")
@@ -89,17 +94,24 @@ async def import_cv(file: UploadFile = File(...)):
         {"role": "user", "content": raw_text[:4000]},
     ]
 
-    try:
-        response = completion(
-            model="ollama/llama3.2:latest",
-            messages=messages,
-            response_format=CVProfile,
-            temperature=0.1,
-            timeout=20,
-        )
-        profile = CVProfile.model_validate_json(response.choices[0].message.content)
-    except Exception:
-        # Fast deterministic fallback if local LLM times out on CPU
+    profile = None
+    skip_local_ollama = llm.model.startswith("ollama/") and os.getenv("LIGHTWEIGHT_RAG", "").lower() in ("1", "true", "yes")
+    if not skip_local_ollama:
+        try:
+            response = completion(
+                model=llm.model,
+                messages=messages,
+                response_format=CVProfile,
+                temperature=0.1,
+                timeout=15,
+                api_key=llm.api_key,
+            )
+            profile = CVProfile.model_validate_json(response.choices[0].message.content)
+        except Exception:
+            profile = None
+
+    if profile is None:
+        # Fast deterministic fallback if local LLM is unavailable or times out
         existing = get_latest_cv()
         lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
         email_m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", raw_text)
@@ -141,7 +153,10 @@ async def import_cv(file: UploadFile = File(...)):
         if not profile.website:
             profile.website = existing_cv.website
 
-    save_cv(profile)
-    cv_rag.index_cv(profile)  # deletes old vectors and re-indexes the new CV
+    try:
+        save_cv(profile)
+        cv_rag.index_cv(profile)  # deletes old vectors and re-indexes the new CV
+    except Exception as exc:
+        raise HTTPException(status_code=500, detail=f"Failed to save or index CV: {exc}")
 
     return {"cv": profile.model_dump(), "message": "CV imported and indexed successfully."}
