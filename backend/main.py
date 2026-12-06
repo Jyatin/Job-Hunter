@@ -6,9 +6,10 @@ os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import FastAPI
+from fastapi import FastAPI, Depends
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
+from dependencies import get_llm_config, LLMConfig
 from graphs.chat_graph import graph
 from utils.database import init_db
 from routers.cv import router as cv_router
@@ -55,10 +56,10 @@ def health():
     return {"status": "ok"}
 
 @app.post("/chat")
-async def chat(request: ChatRequest):
+async def chat(request: ChatRequest, llm: LLMConfig = Depends(get_llm_config)):
     """Receive a user message and return a response from the LLM."""
     messages = request.history + [{"role": "user", "content": request.message}]
-    result = graph.invoke({"messages": messages})
+    result = graph.invoke({"messages": messages, "model": llm.model, "api_key": llm.api_key})
     return {"response": result["messages"][-1]["content"]}
 
 

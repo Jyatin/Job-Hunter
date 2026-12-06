@@ -2,9 +2,11 @@ from typing import TypedDict, List, Annotated
 import operator
 
 
-class BaseState(TypedDict):
+class BaseState(TypedDict, total=False):
     """Shared state across all LangGraph graphs in this project."""
     messages: List[dict]
+    model: str
+    api_key: str | None
 
 
 class CVState(TypedDict):

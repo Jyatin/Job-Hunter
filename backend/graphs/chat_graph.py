@@ -1,3 +1,4 @@
+import os
 from langgraph.graph import StateGraph, START, END
 from litellm import completion
 from graphs.state import BaseState as State
@@ -15,19 +16,48 @@ SYSTEM_PROMPT = (
     "Be encouraging, concise, actionable, and structured with bullet points where helpful."
 )
 
+def _resolve_model(requested_model: str | None, api_key: str | None) -> str:
+    """Use explicit/header model unless it's local Ollama while cloud keys exist in env."""
+    if requested_model and not requested_model.startswith("ollama/"):
+        return requested_model
+    if os.getenv("LLM_MODEL"):
+        return os.getenv("LLM_MODEL")
+    if os.getenv("GROQ_API_KEY"):
+        return "groq/llama-3.3-70b-versatile"
+    if os.getenv("GEMINI_API_KEY"):
+        return "gemini/gemini-2.0-flash"
+    if os.getenv("OPENAI_API_KEY"):
+        return "gpt-4o-mini"
+    return requested_model or "ollama/llama3.2"
+
+
 def chat_node(state: State) -> State:
     """Call the LLM with the current conversation history."""
     messages = state["messages"]
     if not any(m.get("role") == "system" for m in messages):
         messages = [{"role": "system", "content": SYSTEM_PROMPT}] + messages
 
-    response = completion(
-        model="ollama/llama3.2",
-        messages=messages,
-    )
+    model = _resolve_model(state.get("model"), state.get("api_key"))
+    api_key = state.get("api_key")
+
+    try:
+        response = completion(
+            model=model,
+            messages=messages,
+            api_key=api_key,
+            timeout=25,
+        )
+        content = response.choices[0].message.content
+    except Exception:
+        content = (
+            "AI Chat is not connected to an LLM yet on this cloud server. "
+            "To enable it, add a free **GROQ_API_KEY** or **GEMINI_API_KEY** "
+            "(or **LLM_MODEL** + **OPENAI_API_KEY**) in your Render **Environment** settings."
+        )
+
     assistant_message = {
         "role": "assistant",
-        "content": response.choices[0].message.content,
+        "content": content,
     }
     return {"messages": state["messages"] + [assistant_message]}
 
