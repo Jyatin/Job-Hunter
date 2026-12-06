@@ -1,5 +1,7 @@
-from sentence_transformers import SentenceTransformer
-import chromadb
+from collections import Counter
+import math
+import os
+import re
 import json
 from litellm import completion
 from cv_model import CVProfile
@@ -9,14 +11,120 @@ MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"  # multilingual for French 
 COLLECTION_NAME = "cv_index"
 GITHUB_COLLECTION_NAME = "github_projects"
 
+USE_LIGHTWEIGHT_RAG = os.getenv("LIGHTWEIGHT_RAG", "").lower() in ("1", "true", "yes")
+if not USE_LIGHTWEIGHT_RAG:
+    try:
+        from sentence_transformers import SentenceTransformer
+        import chromadb
+    except ImportError:
+        USE_LIGHTWEIGHT_RAG = True
+
+
+class _LightweightVectors:
+    """Wrapper matching SentenceTransformer's .encode(...).tolist() call pattern."""
+
+    def __init__(self, vectors: list[dict[str, float]]):
+        self._vectors = vectors
+
+    def tolist(self) -> list[dict[str, float]]:
+        return self._vectors
+
+
+class _LightweightEmbedder:
+    """Zero-dependency L2-normalized token-frequency embedder for low-memory cloud hosts."""
+
+    _TOKEN_RE = re.compile(r"[a-z0-9\+\.#]{2,}")
+
+    def encode(self, texts: list[str], normalize_embeddings: bool = True) -> _LightweightVectors:
+        vectors: list[dict[str, float]] = []
+        for text in texts:
+            counts = Counter(self._TOKEN_RE.findall((text or "").lower()))
+            if not counts:
+                vectors.append({})
+                continue
+            norm = math.sqrt(sum(v * v for v in counts.values())) if normalize_embeddings else 1.0
+            vectors.append({k: v / norm for k, v in counts.items()})
+        return _LightweightVectors(vectors)
+
+
+class _LightweightCollection:
+    """In-memory cosine-similarity collection compatible with ChromaDB's query interface."""
+
+    def __init__(self):
+        self._ids: list[str] = []
+        self._embeddings: list[dict[str, float]] = []
+        self._documents: list[str] = []
+        self._metadatas: list[dict] = []
+
+    def add(self, ids: list[str], embeddings: list[dict[str, float]], documents: list[str], metadatas: list[dict]) -> None:
+        self._ids = list(ids)
+        self._embeddings = list(embeddings)
+        self._documents = list(documents)
+        self._metadatas = list(metadatas)
+
+    def count(self) -> int:
+        return len(self._ids)
+
+    def get(self) -> dict:
+        return {"ids": self._ids, "documents": self._documents, "metadatas": self._metadatas}
+
+    @staticmethod
+    def _cosine_sim(q, emb) -> float:
+        if not q or not emb:
+            return 0.0
+        if isinstance(q, dict) and isinstance(emb, dict):
+            return sum(q.get(tok, 0.0) * emb.get(tok, 0.0) for tok in q)
+        dot = sum(a * b for a, b in zip(q, emb))
+        nq = math.sqrt(sum(a * a for a in q))
+        ne = math.sqrt(sum(b * b for b in emb))
+        return dot / (nq * ne) if nq and ne else 0.0
+
+    def query(self, query_embeddings: list, n_results: int = 3, include: list[str] | None = None) -> dict:
+        all_docs, all_metas, all_dists = [], [], []
+        for q in query_embeddings:
+            scored = []
+            for idx, emb in enumerate(self._embeddings):
+                sim = self._cosine_sim(q, emb)
+                dist = max(0.0, 1.0 - sim)
+                scored.append((dist, idx))
+            scored.sort(key=lambda pair: pair[0])
+            top = scored[:n_results]
+            all_dists.append([d for d, _ in top])
+            all_docs.append([self._documents[idx] for _, idx in top])
+            all_metas.append([self._metadatas[idx] for _, idx in top])
+        return {"documents": all_docs, "metadatas": all_metas, "distances": all_dists}
+
+
+class _LightweightClient:
+    """In-memory collection registry used when LIGHTWEIGHT_RAG is active."""
+
+    def __init__(self):
+        self._collections: dict[str, _LightweightCollection] = {}
+
+    def create_collection(self, name: str, metadata: dict | None = None) -> _LightweightCollection:
+        col = _LightweightCollection()
+        self._collections[name] = col
+        return col
+
+    def get_or_create_collection(self, name: str, metadata: dict | None = None) -> _LightweightCollection:
+        if name not in self._collections:
+            self._collections[name] = _LightweightCollection()
+        return self._collections[name]
+
+    def delete_collection(self, name: str) -> None:
+        self._collections.pop(name, None)
+
+
+_shared_lightweight_client = _LightweightClient() if USE_LIGHTWEIGHT_RAG else None
+
 # Single model instance shared by all RAG classes — loading once saves ~2s at startup
-_embedding_model = SentenceTransformer(MODEL_NAME)
+_embedding_model = _LightweightEmbedder() if USE_LIGHTWEIGHT_RAG else SentenceTransformer(MODEL_NAME)
 
 
 class CVRagIndex:
     def __init__(self):
         self.model = _embedding_model
-        self.client = chromadb.PersistentClient(path="./chroma_db")
+        self.client = _shared_lightweight_client if USE_LIGHTWEIGHT_RAG else chromadb.PersistentClient(path="./chroma_db")
         self._collection = None
 
     def _chunk_profile(self, profile: CVProfile) -> list[dict]:
@@ -102,7 +210,7 @@ class GitHubRepoIndex:
 
     def __init__(self):
         self.model = _embedding_model
-        self.client = chromadb.PersistentClient(path="./chroma_db")
+        self.client = _shared_lightweight_client if USE_LIGHTWEIGHT_RAG else chromadb.PersistentClient(path="./chroma_db")
         self._collection = None
 
     def index_repos(self, documents: list[str], repo_names: list[str]) -> None:

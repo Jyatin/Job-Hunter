@@ -18,7 +18,5 @@ services:
         sync: false
       - key: CLIENT_SECRET
         sync: false
-      - key: HF_HUB_OFFLINE
-        value: "1"
-      - key: TRANSFORMERS_OFFLINE
+      - key: LIGHTWEIGHT_RAG
         value: "1"
