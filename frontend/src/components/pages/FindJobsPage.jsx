@@ -14,7 +14,7 @@ import {
   Copy,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
-import { API_BASE_URL } from "../../api";
+import { API_BASE_URL, apiFetch } from "../../api";
 
 const DEFAULT_COUNTRY = "IN";
 
@@ -51,7 +51,7 @@ export function FindJobsPage({
   const [autoFillMessage, setAutoFillMessage] = useState(null);
 
   useEffect(() => {
-    fetch("/jobs/locations/countries")
+    apiFetch("/jobs/locations/countries")
       .then((r) => r.json())
       .then((data) => {
         if (data.countries) {
@@ -62,14 +62,14 @@ export function FindJobsPage({
       })
       .catch(() => {});
 
-    fetch("/github/repos")
+    apiFetch("/github/repos")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.repos) setIndexedRepos(d.repos);
       })
       .catch(() => {});
 
-    fetch("/cv/latest")
+    apiFetch("/cv/latest")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const cv = d?.cv || null;
@@ -115,7 +115,7 @@ export function FindJobsPage({
     if (selC) {
       setCities(selC.cities || []);
     } else {
-      fetch(`/jobs/locations/cities?country=${country}`)
+      apiFetch(`/jobs/locations/cities?country=${country}`)
         .then((r) => r.json())
         .then((data) => setCities(data.cities || []))
         .catch(() => setCities([]));
@@ -126,7 +126,7 @@ export function FindJobsPage({
     setIsSearching(true);
     setOffers([]);
     try {
-      const res = await fetch("/jobs/search", {
+      const res = await apiFetch("/jobs/search", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -145,7 +145,7 @@ export function FindJobsPage({
 
       if (raw.length > 0) {
         setIsScoring(true);
-        fetch("/jobs/score", {
+        apiFetch("/jobs/score", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ offers: raw }),
@@ -264,7 +264,7 @@ export function FindJobsPage({
     setSelectedOffer(offer);
     if (!enrichDetails[offer.id]) {
       try {
-        const res = await fetch(`/jobs/${offer.id}/enrich`);
+        const res = await apiFetch(`/jobs/${offer.id}/enrich`);
         if (res.ok) {
           const data = await res.json();
           setEnrichDetails((prev) => ({ ...prev, [offer.id]: data }));
@@ -279,7 +279,7 @@ export function FindJobsPage({
     if (analyses[offerId] || analyzingId === offerId) return;
     setAnalyzingId(offerId);
     try {
-      const res = await fetch("/jobs/analyze", {
+      const res = await apiFetch("/jobs/analyze", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ offer_id: offerId }),
@@ -301,7 +301,7 @@ export function FindJobsPage({
     try {
       const title = offer.title || offer.intitule;
       const summary = enrichDetails[offer.id]?.summary;
-      const res = await fetch("/cover/generate", {
+      const res = await apiFetch("/cover/generate", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ intitule: title, summary }),
@@ -701,14 +701,14 @@ export function FindJobsPage({
                   setCity("");
                   setCountry(DEFAULT_COUNTRY);
                   setWorkplaceType("ANY");
-                  fetch("/github/repos")
+                  apiFetch("/github/repos")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.repos) setIndexedRepos(d.repos);
       })
       .catch(() => {});
 
-    fetch("/cv/latest")
+    apiFetch("/cv/latest")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         const cv = d?.cv || null;

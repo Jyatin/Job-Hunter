@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Save, CheckCircle2, AlertCircle, RefreshCw } from "lucide-react";
 import { PenguinOnLaptop } from "../ui/HilosDoodles";
+import { apiFetch } from "../../api";
 
 export default function PreferencesPage() {
   const [countries, setCountries] = useState([]);
@@ -34,7 +35,7 @@ export default function PreferencesPage() {
 
   const loadCountries = async () => {
     try {
-      const res = await fetch("/jobs/locations/countries");
+      const res = await apiFetch("/jobs/locations/countries");
       if (res.ok) {
         const data = await res.json();
         setCountries(data.countries || []);
@@ -46,7 +47,7 @@ export default function PreferencesPage() {
 
   const loadCities = async (code) => {
     try {
-      const res = await fetch(`/jobs/locations/cities?country=${code}`);
+      const res = await apiFetch(`/jobs/locations/cities?country=${code}`);
       if (res.ok) {
         const data = await res.json();
         setCities(data.cities || []);
@@ -59,7 +60,7 @@ export default function PreferencesPage() {
   const loadPreferences = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/jobs/preferences");
+      const res = await apiFetch("/jobs/preferences");
       if (res.ok) {
         const data = await res.json();
         const prefs = data.preferences || {};
@@ -88,7 +89,7 @@ export default function PreferencesPage() {
     setStatusMessage(null);
 
     try {
-      const res = await fetch("/jobs/preferences", {
+      const res = await apiFetch("/jobs/preferences", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(formData),

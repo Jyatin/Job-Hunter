@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { ChevronDown, PlayCircle, CheckCircle2, ArrowRight, ExternalLink } from "lucide-react";
 import CrowdPortraits, { CharacterAvatar } from "../ui/CrowdPortraits";
+import { apiFetch } from "../../api";
 import {
   BirdWithPencil,
   CatWithPlant,
@@ -25,7 +26,7 @@ export default function LandingPage({ onEnterApp, onSelectJob }) {
   const [quickQuery, setQuickQuery] = useState("");
 
   useEffect(() => {
-    fetch("/jobs/providers/status")
+    apiFetch("/jobs/providers/status")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.providers) {
@@ -35,7 +36,7 @@ export default function LandingPage({ onEnterApp, onSelectJob }) {
       })
       .catch(() => {});
 
-    fetch("/jobs/search?country=IN&max_results=3")
+    apiFetch("/jobs/search?country=IN&max_results=3")
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => {
         if (d?.offers) setLiveJobs(d.offers.slice(0, 3));

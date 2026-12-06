@@ -1,6 +1,7 @@
 import { useState, useEffect } from "react";
 import { Server, Database, Cpu, Trash2, Download, RefreshCw } from "lucide-react";
 import { WalkingMonitor } from "../ui/HilosDoodles";
+import { apiFetch } from "../../api";
 
 export default function SettingsPage() {
   const [providerStatus, setProviderStatus] = useState([]);
@@ -10,7 +11,7 @@ export default function SettingsPage() {
   const fetchProviders = async () => {
     setLoadingProviders(true);
     try {
-      const res = await fetch("/jobs/providers/status");
+      const res = await apiFetch("/jobs/providers/status");
       if (res.ok) {
         const data = await res.json();
         setProviderStatus(data.providers || []);

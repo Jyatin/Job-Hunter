@@ -16,6 +16,7 @@ import {
   Globe,
 } from "lucide-react";
 import { RunningFloppy } from "../ui/HilosDoodles";
+import { apiFetch } from "../../api";
 
 export default function ResumeAnalyzerPage({ onNavigate }) {
   const [profile, setProfile] = useState(null);
@@ -31,7 +32,7 @@ export default function ResumeAnalyzerPage({ onNavigate }) {
   const fetchProfile = async () => {
     setLoading(true);
     try {
-      const res = await fetch("/cv/latest");
+      const res = await apiFetch("/cv/latest");
       if (res.ok) {
         const data = await res.json();
         if (data && data.cv) {
@@ -62,7 +63,7 @@ export default function ResumeAnalyzerPage({ onNavigate }) {
     formData.append("file", file);
 
     try {
-      const res = await fetch("/cv/import", {
+      const res = await apiFetch("/cv/import", {
         method: "POST",
         body: formData,
       });

@@ -2,6 +2,7 @@ import { useState, useEffect } from "react";
 import { X } from "lucide-react";
 import { Sidebar } from "./Sidebar";
 import { Header } from "./Header";
+import { apiFetch } from "../../api";
 
 export function AppShell({ currentTab, onSelectTab, onGoHome, theme = "dark", onToggleTheme, children }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
@@ -11,7 +12,7 @@ export function AppShell({ currentTab, onSelectTab, onGoHome, theme = "dark", on
   const [loadingProviders, setLoadingProviders] = useState(false);
 
   useEffect(() => {
-    fetch("/cv/latest")
+    apiFetch("/cv/latest")
       .then((r) => r.json())
       .then((d) => setCvProfile(d.cv || null))
       .catch(() => setCvProfile(null));
@@ -20,7 +21,7 @@ export function AppShell({ currentTab, onSelectTab, onGoHome, theme = "dark", on
   function openProviders() {
     setShowProvidersModal(true);
     setLoadingProviders(true);
-    fetch("/jobs/providers/status")
+    apiFetch("/jobs/providers/status")
       .then((r) => r.json())
       .then((d) => setProviderStatuses(d.providers || []))
       .catch(() => setProviderStatuses([]))

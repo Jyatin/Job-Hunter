@@ -10,6 +10,7 @@ import {
   Check,
 } from "lucide-react";
 import ReactMarkdown from "react-markdown";
+import { apiFetch } from "../../api";
 import { CharacterAvatar } from "../ui/CrowdPortraits";
 import {
   CatWithPlant,
@@ -105,7 +106,7 @@ export default function AssistantPage({ initialPrompt }) {
     setError(null);
 
     try {
-      const res = await fetch("/chat", {
+      const res = await apiFetch("/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({

@@ -12,6 +12,7 @@ import {
   Copy,
   Check,
 } from "lucide-react";
+import { apiFetch } from "../../api";
 
 export default function OverviewPage({ onNavigate, onSelectJob }) {
   const [profile, setProfile] = useState(null);
@@ -31,7 +32,7 @@ export default function OverviewPage({ onNavigate, onSelectJob }) {
       // ignore
     }
 
-    fetch("/cv/latest")
+    apiFetch("/cv/latest")
       .then((res) => (res.ok ? res.json() : null))
       .then((data) => {
         if (data && data.cv) {
@@ -40,7 +41,7 @@ export default function OverviewPage({ onNavigate, onSelectJob }) {
       })
       .catch(() => {});
 
-    fetch("/jobs/search?country=IN&max_results=5")
+    apiFetch("/jobs/search?country=IN&max_results=5")
       .then((res) => (res.ok ? res.json() : { offers: [] }))
       .then((data) => {
         setRecommendedJobs(data.offers || []);
