@@ -10,12 +10,23 @@ export function AppShell({ currentTab, onSelectTab, onGoHome, theme = "dark", on
   const [showProvidersModal, setShowProvidersModal] = useState(false);
   const [providerStatuses, setProviderStatuses] = useState([]);
   const [loadingProviders, setLoadingProviders] = useState(false);
+  const [backendStatus, setBackendStatus] = useState("waking");
 
   useEffect(() => {
-    apiFetch("/cv/latest")
-      .then((r) => r.json())
-      .then((d) => setCvProfile(d.cv || null))
-      .catch(() => setCvProfile(null));
+    function loadCv() {
+      apiFetch("/cv/latest")
+        .then((r) => r.json())
+        .then((d) => setCvProfile(d.cv || null))
+        .catch(() => setCvProfile(null));
+    }
+
+    loadCv();
+    apiFetch("/health")
+      .then((r) => setBackendStatus(r.ok ? "online" : "offline"))
+      .catch(() => setBackendStatus("offline"));
+
+    window.addEventListener("jobhunter_cv_updated", loadCv);
+    return () => window.removeEventListener("jobhunter_cv_updated", loadCv);
   }, []);
 
   function openProviders() {
@@ -44,6 +55,7 @@ export function AppShell({ currentTab, onSelectTab, onGoHome, theme = "dark", on
           currentTab={currentTab}
           onOpenMobileMenu={() => setIsMobileOpen(true)}
           onOpenProviders={openProviders}
+          backendStatus={backendStatus}
           theme={theme}
           onToggleTheme={onToggleTheme}
         />

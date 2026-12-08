@@ -4,6 +4,7 @@ export function Header({
   currentTab,
   onOpenMobileMenu,
   onOpenProviders,
+  backendStatus = "online",
   theme = "dark",
   onToggleTheme,
 }) {
@@ -63,8 +64,22 @@ export function Header({
           className="inline-flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-lg border border-neutral-800 bg-neutral-900/70 hover:bg-neutral-800 text-neutral-300 transition-colors cursor-pointer"
           title="Check Connected Job API Providers"
         >
-          <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-          <span className="hidden sm:inline">Providers &amp; APIs</span>
+          <span
+            className={`w-2 h-2 rounded-full ${
+              backendStatus === "online"
+                ? "bg-emerald-500"
+                : backendStatus === "waking"
+                ? "bg-amber-400 animate-pulse"
+                : "bg-rose-500"
+            }`}
+          />
+          <span className="hidden sm:inline">
+            {backendStatus === "waking"
+              ? "Waking API..."
+              : backendStatus === "offline"
+              ? "API Offline"
+              : "Providers & APIs"}
+          </span>
         </button>
       </div>
     </header>

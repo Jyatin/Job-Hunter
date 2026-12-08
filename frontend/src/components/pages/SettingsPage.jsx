@@ -1,12 +1,23 @@
 import { useState, useEffect } from "react";
-import { Server, Database, Cpu, Trash2, Download, RefreshCw } from "lucide-react";
+import { Server, Database, Cpu, Trash2, Download, RefreshCw, KeyRound, Check } from "lucide-react";
 import { WalkingMonitor } from "../ui/HilosDoodles";
 import { apiFetch } from "../../api";
+import { getLlmConfig, setLlmConfig } from "../../llmConfig";
+
+const MODEL_PRESETS = [
+  { value: "groq/llama-3.3-70b-versatile", label: "Groq · Llama 3.3 70B (Fast / Free Tier)" },
+  { value: "gemini/gemini-2.0-flash", label: "Google Gemini · 2.0 Flash (Free Tier)" },
+  { value: "gpt-4o-mini", label: "OpenAI · GPT-4o Mini" },
+  { value: "ollama/qwen2.5:7b", label: "Local Ollama · qwen2.5:7b" },
+];
 
 export default function SettingsPage() {
   const [providerStatus, setProviderStatus] = useState([]);
   const [loadingProviders, setLoadingProviders] = useState(true);
   const [resetConfirm, setResetConfirm] = useState(false);
+  const [llmModel, setLlmModel] = useState(() => getLlmConfig().model);
+  const [llmApiKey, setLlmApiKey] = useState(() => getLlmConfig().apiKey || "");
+  const [savedLlm, setSavedLlm] = useState(false);
 
   const fetchProviders = async () => {
     setLoadingProviders(true);
@@ -47,6 +58,16 @@ export default function SettingsPage() {
     a.download = `jobhunter_export_${new Date().toISOString().split("T")[0]}.json`;
     a.click();
     URL.revokeObjectURL(url);
+  };
+
+  const handleSaveLlm = (e) => {
+    e.preventDefault();
+    setLlmConfig({
+      model: llmModel.trim() || "ollama/qwen2.5:7b",
+      apiKey: llmApiKey.trim() || null,
+    });
+    setSavedLlm(true);
+    setTimeout(() => setSavedLlm(false), 2500);
   };
 
   const handleResetData = () => {
@@ -129,6 +150,75 @@ export default function SettingsPage() {
             </div>
           )}
         </div>
+
+        {/* AI Model & API Key */}
+        <form onSubmit={handleSaveLlm} className="bg-[#0F0F0F] border border-neutral-800 rounded-xl p-6 space-y-4">
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <KeyRound className="w-4 h-4 text-emerald-400" />
+              <h2 className="text-sm font-semibold text-white">
+                AI Model &amp; API Key
+              </h2>
+            </div>
+            {savedLlm && (
+              <span className="inline-flex items-center gap-1 text-[11px] font-medium text-emerald-400">
+                <Check className="w-3.5 h-3.5" />
+                Saved locally
+              </span>
+            )}
+          </div>
+          <p className="text-xs text-neutral-400 leading-relaxed">
+            Configure your preferred LLM for AI Career Assistant, Match Analysis, and Cover Letters. Keys are stored only in your browser and sent per request.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 text-xs">
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-neutral-400 block">
+                Model Preset
+              </label>
+              <select
+                value={MODEL_PRESETS.some((p) => p.value === llmModel) ? llmModel : "__custom__"}
+                onChange={(e) => {
+                  if (e.target.value !== "__custom__") setLlmModel(e.target.value);
+                }}
+                className="w-full bg-[#141414] border border-neutral-800 rounded-lg px-3 py-2 text-xs text-white focus:outline-none focus:border-neutral-600"
+              >
+                {MODEL_PRESETS.map((p) => (
+                  <option key={p.value} value={p.value}>
+                    {p.label}
+                  </option>
+                ))}
+                <option value="__custom__">Custom LiteLLM Model...</option>
+              </select>
+              <input
+                type="text"
+                value={llmModel}
+                onChange={(e) => setLlmModel(e.target.value)}
+                placeholder="e.g. groq/llama-3.3-70b-versatile"
+                className="w-full bg-[#141414] border border-neutral-800 rounded-lg px-3 py-2 text-xs text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="text-[11px] font-medium text-neutral-400 block">
+                API Key (Optional for Local Ollama)
+              </label>
+              <input
+                type="password"
+                value={llmApiKey}
+                onChange={(e) => setLlmApiKey(e.target.value)}
+                placeholder="gsk_... or AIza... or sk-..."
+                className="w-full bg-[#141414] border border-neutral-800 rounded-lg px-3 py-2 text-xs text-white placeholder:text-neutral-600 focus:outline-none focus:border-neutral-600"
+              />
+              <div className="pt-1">
+                <button
+                  type="submit"
+                  className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-white hover:bg-neutral-200 text-neutral-950 text-xs font-semibold transition-colors cursor-pointer"
+                >
+                  Save AI Config
+                </button>
+              </div>
+            </div>
+          </div>
+        </form>
 
         {/* AI Engine */}
         <div className="bg-[#0F0F0F] border border-neutral-800 rounded-xl p-6 space-y-4">

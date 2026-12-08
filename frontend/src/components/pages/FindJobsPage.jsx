@@ -49,6 +49,7 @@ export function FindJobsPage({
   const [autoApplyBanner, setAutoApplyBanner] = useState(null);
   const [autoFillingId, setAutoFillingId] = useState(null);
   const [autoFillMessage, setAutoFillMessage] = useState(null);
+  const [searchError, setSearchError] = useState(null);
 
   useEffect(() => {
     apiFetch("/jobs/locations/countries")
@@ -124,6 +125,7 @@ export function FindJobsPage({
 
   async function executeSearch(kw, ctry, cty, wp, contract, exp) {
     setIsSearching(true);
+    setSearchError(null);
     setOffers([]);
     try {
       const res = await apiFetch("/jobs/search", {
@@ -139,6 +141,9 @@ export function FindJobsPage({
           max_results: 30,
         }),
       });
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
       const data = await res.json();
       const raw = data.offers || [];
       setOffers(raw);
@@ -159,6 +164,7 @@ export function FindJobsPage({
       }
     } catch (e) {
       console.error(e);
+      setSearchError("Could not reach job search API (the server may be waking up).");
     } finally {
       setIsSearching(false);
     }
@@ -556,6 +562,19 @@ export function FindJobsPage({
               )}
             </form>
           </div>
+
+          {searchError && (
+            <div className="flex flex-wrap items-center justify-between gap-3 px-4 py-3 rounded-xl border border-amber-500/30 bg-amber-500/10 text-xs text-amber-200">
+              <span>{searchError}</span>
+              <button
+                type="button"
+                onClick={() => executeSearch(keywords, country, city, workplaceType, contractType, experience)}
+                className="px-3 py-1.5 rounded-lg bg-amber-400 hover:bg-amber-300 text-neutral-950 font-semibold transition-colors cursor-pointer"
+              >
+                Retry Search
+              </button>
+            </div>
+          )}
 
           {/* Results Count + Profile Match & Auto-Apply */}
           <div className="flex flex-wrap items-center justify-between gap-3 text-xs text-neutral-400">

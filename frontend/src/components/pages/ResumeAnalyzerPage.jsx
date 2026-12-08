@@ -82,6 +82,7 @@ export default function ResumeAnalyzerPage({ onNavigate }) {
       } else {
         await fetchProfile();
       }
+      window.dispatchEvent(new Event("jobhunter_cv_updated"));
     } catch (err) {
       setUploadStatus({
         type: "error",
