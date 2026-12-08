@@ -5,6 +5,30 @@
   "outputDirectory": "dist",
   "rewrites": [
     {
+      "source": "/cv/:path*",
+      "destination": "https://jyatin-job-hunter.onrender.com/cv/:path*"
+    },
+    {
+      "source": "/jobs/:path*",
+      "destination": "https://jyatin-job-hunter.onrender.com/jobs/:path*"
+    },
+    {
+      "source": "/chat",
+      "destination": "https://jyatin-job-hunter.onrender.com/chat"
+    },
+    {
+      "source": "/cover/:path*",
+      "destination": "https://jyatin-job-hunter.onrender.com/cover/:path*"
+    },
+    {
+      "source": "/github/:path*",
+      "destination": "https://jyatin-job-hunter.onrender.com/github/:path*"
+    },
+    {
+      "source": "/health",
+      "destination": "https://jyatin-job-hunter.onrender.com/health"
+    },
+    {
       "source": "/(.*)",
       "destination": "/index.html"
     }

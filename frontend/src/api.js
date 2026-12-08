@@ -1,8 +1,8 @@
 import { getLlmConfig } from './llmConfig'
 
-export const API_BASE_URL = (
-  import.meta.env.VITE_API_URL || 'http://localhost:8000'
-).replace(/\/+$/, '')
+// Use same-origin relative URLs so Vite proxy (dev) and Vercel rewrites (prod)
+// route API calls without cross-origin or browser-shield issues.
+export const API_BASE_URL = ''
 
 export function apiFetch(path, options = {}) {
   const { model, apiKey } = getLlmConfig()
