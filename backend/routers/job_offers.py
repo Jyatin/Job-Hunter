@@ -214,7 +214,8 @@ def analyze(request: AnalyzeRequest, llm: LLMConfig = Depends(get_llm_config)):
         raise HTTPException(status_code=404, detail="Aucun CV trouvé.")
 
     offer = get_job_by_id_helper(request.offer_id)
-    cv_rag.index_cv(cv)
+    if cv_rag._collection is None or cv_rag._collection.count() == 0:
+        cv_rag.index_cv(cv)
     chunks = cv_rag.retrieve(
         f"{offer.get('intitule', '')} {offer.get('description', '')[:500]}",
         n_results=3,

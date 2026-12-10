@@ -323,6 +323,37 @@ sequenceDiagram
 
 ---
 
+## Retrieval, Ranking, Agent & Evaluation
+
+### Hybrid Retrieval & Explainable Ranking (`backend/utils/rag.py`)
+- **Hybrid Search**: Combines exact technical-term **Okapi BM25** (`tokenize_tech` preserving `C++`, `Node.js`, `PostgreSQL`, `CI/CD`, `JWT`) with **dense/cosine retrieval** via **Reciprocal Rank Fusion (RRF)**.
+- **Explainable `score_offers()`**: Scores each job using configurable weights (`semantic=0.35`, `lexical_bm25=0.25`, `rrf=0.15`, `skill_overlap=0.15`, `role_alignment=0.07`, `preference_match=0.03`, plus `0.20` GitHub boost when indexed) and returns `score_breakdown`, `matched_skills`, and `missing_skills`.
+- **Local vs. Cloud Trade-Off**: Locally, `SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")` + ChromaDB run 384-dim neural embeddings. In 512 MB cloud containers (`LIGHTWEIGHT_RAG=1`), JobHunter switches to L2-normalized token-frequency cosine similarity + BM25 RRF (`<160 MB` RAM) to avoid OOM, trading off cross-lingual neural synonyms for exact-term speed.
+
+### Tool-Using LangGraph Career Agent (`backend/graphs/chat_graph.py`)
+- Multi-step `StateGraph` (`START -> agent -> tools -> agent -> END`, capped at `MAX_TOOL_STEPS = 3`) with `SqliteSaver` (`checkpoints.db`) persistent thread memory.
+- Conditionally invokes 5 registered tools: `retrieve_cv`, `search_jobs`, `analyze_job_fit`, `get_github_repos`, and `generate_cover_letter`, while grounding responses in top-3 retrieved CV chunks.
+
+### Offline Ranking & RAG Evaluation (`backend/eval/`)
+Run the 25-pair offline ranking benchmark (`eval/benchmark_ranking.py`, `eval/ranking_dataset.json`):
+```bash
+cd backend
+.\.venv\Scripts\python.exe eval\benchmark_ranking.py
+```
+Recorded `LIGHTWEIGHT_RAG=1` results (`eval/ranking_report.json`, 5 synthetic profiles × 5 graded jobs):
+- **Keyword Baseline**: `NDCG@5 = 1.0000` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+- **Dense/Cosine Only**: `NDCG@5 = 0.9944` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+- **Hybrid BM25 + RRF**: `NDCG@5 = 1.0000` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+
+Run the DeepEval RAG suite (`ContextualRelevancy`, `Faithfulness`, `AnswerRelevancy`):
+```bash
+cd backend
+.\.venv\Scripts\python.exe eval\run_deepeval.py
+```
+*(Requires a running local Ollama instance or `GROQ_API_KEY` / `GEMINI_API_KEY` / `OPENAI_API_KEY` in `backend/.env`.)*
+
+---
+
 ## Testing
 
 ### Frontend Production Build & Lint
@@ -340,7 +371,9 @@ cd backend
 - `tests/test_database.py`: SQLite `CVProfile` and preferences persistence tests.
 - `tests/test_job_offers.py`: Job endpoints, LLM header forwarding, and mocked enrichment/analysis tests.
 - `tests/test_rag.py`: CV chunking and mocked ChromaDB retrieval tests.
-- Tests marked `@pytest.mark.deepeval` are deselected by default (`-m "not deepeval"`) because they require live Ollama inference and `HF_TOKEN`.
+- `tests/test_agent_and_cover.py`: Cloud cover-letter LLM routing, CV RAG grounding, and tool-calling loop tests.
+- `tests/test_hybrid_and_providers.py`: `tokenize_tech`, BM25/RRF fusion, explainable `score_offers`, concurrent provider deduplication/TTL cache, and PDF validation tests.
+- Tests marked `@pytest.mark.deepeval` are deselected by default (`-m "not deepeval"`) because they require live LLM inference.
 
 ---
 

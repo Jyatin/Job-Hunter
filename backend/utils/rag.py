@@ -3,13 +3,85 @@ import math
 import os
 import re
 import json
+import time
 from litellm import completion
 from cv_model import CVProfile
-from utils.database import get_latest_cv
+from utils.database import get_latest_cv, get_user_preferences
 
 MODEL_NAME = "paraphrase-multilingual-MiniLM-L12-v2"  # multilingual for French support
 COLLECTION_NAME = "cv_index"
 GITHUB_COLLECTION_NAME = "github_projects"
+
+TECH_TOKEN_RE = re.compile(r"[a-z0-9]+(?:[+#./-][a-z0-9+#]+)*[+#]*")
+
+CURATED_TECH_SKILLS = [
+    "python", "java", "c++", "c#", "javascript", "typescript", "go", "rust", "sql",
+    "react", "next.js", "node.js", "express", "fastapi", "django", "flask", "spring",
+    "postgresql", "mongodb", "redis", "sqlite", "chromadb", "docker", "kubernetes",
+    "aws", "gcp", "azure", "terraform", "ci/cd", "git", "jwt", "rest", "graphql",
+    "pytorch", "tensorflow", "langchain", "langgraph", "rag", "llm", "playwright",
+]
+
+RANKING_WEIGHTS = {
+    "semantic": 0.35,
+    "lexical_bm25": 0.25,
+    "rrf": 0.15,
+    "skill_overlap": 0.15,
+    "role_alignment": 0.07,
+    "preference_match": 0.03,
+}
+
+
+def tokenize_tech(text: str) -> list[str]:
+    """Tokenize text while preserving technical terms like c++, c#, node.js, ci/cd."""
+    return [tok for tok in TECH_TOKEN_RE.findall((text or "").lower()) if len(tok) >= 2 or tok in {"c", "r"}]
+
+
+class BM25Scorer:
+    """Pure-Python Okapi BM25 scorer for exact technical keyword retrieval."""
+
+    def __init__(self, documents: list[str], k1: float = 1.5, b: float = 0.75):
+        self.k1 = k1
+        self.b = b
+        self.doc_tokens = [tokenize_tech(doc) for doc in documents]
+        self.doc_lens = [len(t) for t in self.doc_tokens]
+        self.avgdl = (sum(self.doc_lens) / len(self.doc_lens)) if self.doc_lens else 1.0
+        self.n_docs = len(documents)
+        self.df: Counter[str] = Counter()
+        self.tf: list[Counter[str]] = []
+        for tokens in self.doc_tokens:
+            counts = Counter(tokens)
+            self.tf.append(counts)
+            self.df.update(counts.keys())
+
+    def score_all(self, query: str) -> list[float]:
+        q_tokens = tokenize_tech(query)
+        if not q_tokens or self.n_docs == 0:
+            return [0.0] * self.n_docs
+        scores = []
+        for idx, counts in enumerate(self.tf):
+            dl = self.doc_lens[idx] or 1
+            s = 0.0
+            for tok in q_tokens:
+                df = self.df.get(tok, 0)
+                if df == 0:
+                    continue
+                idf = math.log(1.0 + (self.n_docs - df + 0.5) / (df + 0.5))
+                freq = counts.get(tok, 0)
+                if freq > 0:
+                    denom = freq + self.k1 * (1.0 - self.b + self.b * (dl / self.avgdl))
+                    s += idf * (freq * (self.k1 + 1.0)) / denom
+            scores.append(s)
+        return scores
+
+
+def reciprocal_rank_fusion(ranked_lists: list[list[str]], k: int = 60) -> dict[str, float]:
+    """Fuse multiple ordered item-ID lists via Reciprocal Rank Fusion (RRF)."""
+    scores: dict[str, float] = {}
+    for ranked in ranked_lists:
+        for rank_idx, item_id in enumerate(ranked, start=1):
+            scores[item_id] = scores.get(item_id, 0.0) + 1.0 / (k + rank_idx)
+    return scores
 
 USE_LIGHTWEIGHT_RAG = os.getenv("LIGHTWEIGHT_RAG", "").lower() in ("1", "true", "yes")
 if not USE_LIGHTWEIGHT_RAG:
@@ -186,23 +258,71 @@ class CVRagIndex:
             metadatas=metadatas,
         )
 
-    def retrieve(self, query_text: str, n_results: int = 3) -> list[dict]:
-        """Find the most semantically similar CV sections for a given job offer text."""
+    def retrieve_hybrid(self, query_text: str, n_results: int = 3, mode: str = "hybrid") -> list[dict]:
+        """
+        Retrieve relevant CV sections using dense, BM25, or RRF-fused hybrid retrieval.
+        """
         if self._collection is None:
             raise RuntimeError("CV not indexed yet — call index_cv first.")
 
-        query_embedding = self.model.encode([query_text], normalize_embeddings=True).tolist()
-        results = self._collection.query(
-            query_embeddings=query_embedding,
-            n_results=n_results,
-        )
+        stored = self._collection.get()
+        ids = stored.get("ids") or []
+        docs = stored.get("documents") or []
+        metas = stored.get("metadatas") or []
+        if not ids:
+            return []
+
+        k_limit = min(n_results, len(ids))
+        id_to_item = {
+            ids[i]: {"id": ids[i], "section": metas[i]["section"], "text": docs[i]}
+            for i in range(len(ids))
+        }
+
+        # Dense / cosine ranking
+        dense_ranked: list[str] = []
+        if mode in ("dense", "hybrid"):
+            query_embedding = self.model.encode([query_text], normalize_embeddings=True).tolist()
+            dense_res = self._collection.query(
+                query_embeddings=query_embedding,
+                n_results=len(ids),
+            )
+            dense_docs = dense_res["documents"][0]
+            doc_to_id = {docs[i]: ids[i] for i in range(len(ids))}
+            dense_ranked = [doc_to_id[d] for d in dense_docs if d in doc_to_id]
+
+        # BM25 lexical ranking
+        bm25_ranked: list[str] = []
+        if mode in ("bm25", "hybrid"):
+            bm25 = BM25Scorer(docs)
+            bm25_scores = bm25.score_all(query_text)
+            bm25_ranked = [
+                ids[idx]
+                for idx, _ in sorted(enumerate(bm25_scores), key=lambda p: p[1], reverse=True)
+            ]
+
+        if mode == "dense":
+            ordered_ids = dense_ranked[:k_limit]
+            rrf_scores = {}
+        elif mode == "bm25":
+            ordered_ids = bm25_ranked[:k_limit]
+            rrf_scores = {}
+        else:
+            rrf_scores = reciprocal_rank_fusion([dense_ranked, bm25_ranked])
+            ordered_ids = sorted(rrf_scores.keys(), key=lambda x: rrf_scores[x], reverse=True)[:k_limit]
+
         return [
             {
-                "section": results["metadatas"][0][i]["section"],
-                "text": results["documents"][0][i],
+                "section": id_to_item[cid]["section"],
+                "text": id_to_item[cid]["text"],
+                "rrf_score": round(rrf_scores.get(cid, 0.0), 4),
             }
-            for i in range(len(results["documents"][0]))
+            for cid in ordered_ids
         ]
+
+    def retrieve(self, query_text: str, n_results: int = 3) -> list[dict]:
+        """Find the most relevant CV sections for a query using hybrid BM25 + dense RRF."""
+        results = self.retrieve_hybrid(query_text, n_results=n_results, mode="hybrid")
+        return [{"section": r["section"], "text": r["text"]} for r in results]
 
 
 class GitHubRepoIndex:
@@ -454,14 +574,47 @@ def enrich_offer_detail(offer_detail: dict, cv_skills: list[str], model: str = "
     return {"matched_skills": matched, "missing_skills": missing}
 
 
-def score_offers(offers: list[dict]) -> list[dict]:
+def _extract_offer_missing_skills(offer: dict, cv_skills_lower: list[str]) -> list[str]:
+    """Identify technical skills mentioned in the offer that are absent from the CV."""
+    offer_text = (
+        f"{offer.get('title') or offer.get('intitule', '')} "
+        f"{' '.join(offer.get('skills') or [])} "
+        f"{offer.get('description', '')}"
+    ).lower()
+    offer_tokens = set(tokenize_tech(offer_text))
+    cv_bases = {s.replace(".js", "").strip() for s in cv_skills_lower}
+    missing = []
+    for tech in CURATED_TECH_SKILLS:
+        base = tech.replace(".js", "").strip()
+        if (tech in offer_tokens or base in offer_tokens) and tech not in cv_skills_lower and base not in cv_bases:
+            missing.append(tech)
+    return missing[:5]
+
+
+def _cv_to_query_text(cv: CVProfile) -> str:
+    """Build a concise lexical query representing the candidate's core skills and target role."""
+    parts = [cv.target_role or "", cv.summary or "", " ".join(cv.tech_skills or [])]
+    for exp in (cv.experiences or [])[:3]:
+        parts.append(f"{exp.title} {' '.join(exp.keywords or [])}")
+    for proj in (cv.projects or [])[:3]:
+        parts.append(f"{proj.title} {' '.join(proj.technologies or [])}")
+    return " ".join(p for p in parts if p)
+
+
+def score_offers(offers: list[dict], weights: dict[str, float] | None = None) -> list[dict]:
     """
-    Score each offer against the CV and GitHub repos using embedding similarity.
-    Returns the offers sorted by relevance, each enriched with 'score' and 'github_matches'.
+    Score and rank job offers using Hybrid Retrieval (BM25 + Dense Cosine + RRF),
+    technical skill overlap, role alignment, user preferences, and GitHub projects.
+    Returns offers sorted by score with explainable `score_breakdown` and `missing_skills`.
     """
+    if not offers:
+        return []
+
+    w = weights or RANKING_WEIGHTS
     cv = get_latest_cv()
     cv_skills = cv.tech_skills or [] if cv else []
     cv_skills_lower = [s.lower() for s in cv_skills]
+    prefs = get_user_preferences() or {}
 
     offer_texts = [
         f"{offer.get('title') or offer.get('intitule', '')} {' '.join(offer.get('skills') or [])} {offer.get('description', '')[:1000]}"
@@ -475,6 +628,9 @@ def score_offers(offers: list[dict]) -> list[dict]:
         github_rag._collection = github_rag.client.get_or_create_collection(GITHUB_COLLECTION_NAME, metadata={"hnsw:space": "cosine"})
 
     cv_results = None
+    bm25_norm_scores = [0.0] * len(offers)
+    rrf_norm_scores = [0.0] * len(offers)
+
     if cv is not None:
         try:
             if cv_rag._collection.count() == 0:
@@ -487,17 +643,29 @@ def score_offers(offers: list[dict]) -> list[dict]:
                     include=["distances", "metadatas"],
                 )
         except Exception:
-            try:
-                cv_rag.index_cv(cv)
-                cv_count = cv_rag._collection.count()
-                if cv_count > 0:
-                    cv_results = cv_rag._collection.query(
-                        query_embeddings=offer_embeddings,
-                        n_results=min(3, cv_count),
-                        include=["distances", "metadatas"],
-                    )
-            except Exception:
-                cv_results = None
+            cv_results = None
+
+        # BM25 lexical scoring across the batch of offers
+        bm25 = BM25Scorer(offer_texts)
+        raw_bm25 = bm25.score_all(_cv_to_query_text(cv))
+        max_bm25 = max(raw_bm25) if raw_bm25 else 0.0
+        bm25_norm_scores = [round(s / max_bm25, 4) if max_bm25 > 0 else 0.0 for s in raw_bm25]
+
+        # RRF across dense similarity ranking & BM25 ranking
+        dense_sims_for_rank = []
+        for idx in range(len(offers)):
+            if cv_results:
+                dists = cv_results["distances"][idx]
+                sims = [max(0.0, 1.0 - d) for d in dists]
+                dense_sims_for_rank.append(0.65 * max(sims) + 0.35 * (sum(sims) / len(sims)) if sims else 0.0)
+            else:
+                dense_sims_for_rank.append(0.0)
+
+        dense_order = [str(i) for i, _ in sorted(enumerate(dense_sims_for_rank), key=lambda p: p[1], reverse=True)]
+        bm25_order = [str(i) for i, _ in sorted(enumerate(raw_bm25), key=lambda p: p[1], reverse=True)]
+        rrf_map = reciprocal_rank_fusion([dense_order, bm25_order])
+        max_rrf = max(rrf_map.values()) if rrf_map else 1.0
+        rrf_norm_scores = [round(rrf_map.get(str(i), 0.0) / max_rrf, 4) if max_rrf > 0 else 0.0 for i in range(len(offers))]
 
     github_results = None
     try:
@@ -512,30 +680,38 @@ def score_offers(offers: list[dict]) -> list[dict]:
         github_results = None
 
     target_tokens = {
-        w for w in (cv.target_role.lower().replace("&", " ").split() if cv and cv.target_role else [])
-        if len(w) > 2 and w not in {"and", "the", "for"}
+        tok for tok in (tokenize_tech(cv.target_role) if cv and cv.target_role else [])
+        if len(tok) > 2 and tok not in {"and", "the", "for"}
     }
+    pref_wp = (prefs.get("workplace_preference") or "ANY").lower()
+    pref_cities = {c.lower() for c in (prefs.get("preferred_cities") or [])}
 
     scored = []
     for i, offer in enumerate(offers):
         matched = tag_matched_skills(offer, cv_skills_lower)
+        missing = _extract_offer_missing_skills(offer, cv_skills_lower)
         title_lower = (offer.get("title") or offer.get("intitule", "")).lower()
         title_hits = sum(1 for t in target_tokens if t in title_lower)
-        role_boost = min(0.32, title_hits * 0.11)
+        role_alignment = min(1.0, title_hits / max(1, len(target_tokens))) if target_tokens else 0.0
 
-        # CV score: calibrated from cosine distance (1 - distance) + role alignment + matched skill overlap
-        score_cv = 0.0
+        skill_denom = max(1, len(matched) + len(missing))
+        skill_overlap = len(matched) / skill_denom if (matched or missing) else 0.0
+
+        wp_offer = (offer.get("workplace_type") or "").lower()
+        city_offer = (offer.get("city") or offer.get("location") or "").lower()
+        pref_score = 1.0 if (
+            (pref_wp == "any" or pref_wp == wp_offer)
+            and (not pref_cities or any(c in city_offer for c in pref_cities))
+        ) else 0.4
+
+        semantic_score = 0.0
         if cv_results:
             cv_distances = cv_results["distances"][i]
             sims = [max(0.0, 1.0 - d) for d in cv_distances]
             best_sim = max(sims) if sims else 0.0
             avg_sim = sum(sims) / len(sims) if sims else 0.0
-            semantic_score = 0.65 * best_sim + 0.35 * avg_sim
-            calibrated = min(0.85, max(0.20, semantic_score * 1.45))
-            skill_boost = min(0.20, len(matched) * 0.05)
-            score_cv = min(0.96, calibrated + role_boost + skill_boost)
+            semantic_score = min(1.0, (0.65 * best_sim + 0.35 * avg_sim) * 1.35)
 
-        # GitHub score + matches (only weighted when GitHub repos are actually indexed)
         score_github = 0.0
         github_matches = []
         if github_results:
@@ -543,7 +719,7 @@ def score_offers(offers: list[dict]) -> list[dict]:
             gh_metadatas = github_results["metadatas"][i]
             gh_sims = [max(0.0, 1.0 - d) for d in gh_distances]
             avg_gh_sim = sum(gh_sims) / len(gh_sims) if gh_sims else 0.0
-            score_github = min(0.95, avg_gh_sim * 1.4)
+            score_github = min(1.0, avg_gh_sim * 1.4)
             avg_gh_dist = sum(gh_distances) / len(gh_distances)
             github_matches = [
                 gh_metadatas[j]["repo"]
@@ -551,10 +727,19 @@ def score_offers(offers: list[dict]) -> list[dict]:
                 if gh_distances[j] < avg_gh_dist
             ]
 
-        if cv_results and github_results:
-            final_score = round(0.75 * score_cv + 0.25 * score_github, 4)
-        elif cv_results:
-            final_score = round(score_cv, 4)
+        if cv is not None:
+            cv_composite = (
+                w["semantic"] * semantic_score
+                + w["lexical_bm25"] * bm25_norm_scores[i]
+                + w["rrf"] * rrf_norm_scores[i]
+                + w["skill_overlap"] * skill_overlap
+                + w["role_alignment"] * role_alignment
+                + w["preference_match"] * pref_score
+            )
+            final_score = round(
+                min(0.98, 0.80 * cv_composite + 0.20 * score_github) if github_results else min(0.98, cv_composite),
+                4,
+            )
         elif github_results:
             final_score = round(score_github, 4)
         else:
@@ -565,6 +750,17 @@ def score_offers(offers: list[dict]) -> list[dict]:
             "score": final_score,
             "github_matches": github_matches,
             "matched_skills": matched,
+            "missing_skills": missing,
+            "score_breakdown": {
+                "semantic": round(semantic_score, 3),
+                "lexical_bm25": round(bm25_norm_scores[i], 3),
+                "rrf": round(rrf_norm_scores[i], 3),
+                "skill_overlap": round(skill_overlap, 3),
+                "role_alignment": round(role_alignment, 3),
+                "preference_match": round(pref_score, 3),
+                "github_boost": round(score_github, 3),
+                "mode": "lightweight_bm25_rrf" if USE_LIGHTWEIGHT_RAG else "hybrid_minilm_bm25_rrf",
+            },
         })
 
     scored.sort(key=lambda x: x["score"] if x["score"] is not None else -1, reverse=True)

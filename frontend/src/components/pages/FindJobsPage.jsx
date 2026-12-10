@@ -923,6 +923,31 @@ export function FindJobsPage({
                 {autoFillMessage.text}
               </p>
             )}
+
+            {selectedOffer.score_breakdown && (
+              <div className="pt-2 border-t border-neutral-800/80 space-y-1.5">
+                <div className="flex items-center justify-between text-[11px]">
+                  <span className="text-neutral-400 font-medium">Match Explanation</span>
+                  <span className="text-neutral-500 font-mono text-[10px]">
+                    Sem {Math.round((selectedOffer.score_breakdown.semantic || 0) * 100)}% · BM25 {Math.round((selectedOffer.score_breakdown.lexical_bm25 || 0) * 100)}% · Skills {Math.round((selectedOffer.score_breakdown.skill_overlap || 0) * 100)}%
+                  </span>
+                </div>
+                {(selectedOffer.matched_skills?.length > 0 || selectedOffer.missing_skills?.length > 0) && (
+                  <div className="flex flex-wrap gap-1">
+                    {(selectedOffer.matched_skills || []).slice(0, 4).map((s) => (
+                      <span key={s} className="text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20">
+                        + {s}
+                      </span>
+                    ))}
+                    {(selectedOffer.missing_skills || []).slice(0, 3).map((s) => (
+                      <span key={s} className="text-[10px] px-1.5 py-0.5 rounded bg-amber-500/10 text-amber-400 border border-amber-500/20">
+                        Missing: {s}
+                      </span>
+                    ))}
+                  </div>
+                )}
+              </div>
+            )}
           </div>
 
           <div className="flex-1 overflow-y-auto p-5 space-y-5 text-xs leading-relaxed">

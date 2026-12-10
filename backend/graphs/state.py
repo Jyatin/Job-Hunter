@@ -9,6 +9,7 @@ class BaseState(TypedDict, total=False):
     api_key: str | None
     step_count: int
     tools_used: List[str]
+    evidence: List[dict]
 
 
 class CVState(TypedDict):

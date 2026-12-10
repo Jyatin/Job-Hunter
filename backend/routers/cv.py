@@ -64,6 +64,9 @@ async def latest_cv():
     return {"cv": cv.model_dump()}
 
 
+MAX_PDF_BYTES = 10 * 1024 * 1024  # 10 MB
+
+
 @router.post("/import")
 async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_llm_config)):
     """Extract text from a PDF, parse into CVProfile, save to SQLite and index in ChromaDB."""
@@ -71,6 +74,10 @@ async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_l
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
 
     content = await file.read()
+    if len(content) > MAX_PDF_BYTES:
+        raise HTTPException(status_code=413, detail="PDF file exceeds 10 MB limit.")
+    if not content.lstrip().startswith(b"%PDF"):
+        raise HTTPException(status_code=400, detail="Invalid PDF file header.")
     try:
         with open("latest_resume.pdf", "wb") as f:
             f.write(content)

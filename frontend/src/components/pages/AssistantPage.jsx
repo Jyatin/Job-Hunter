@@ -129,6 +129,7 @@ export default function AssistantPage({ initialPrompt }) {
           role: "assistant",
           content: data.response || "No response received.",
           toolsUsed: data.tools_used || [],
+          evidence: data.evidence || [],
         },
       ]);
     } catch (err) {
@@ -242,9 +243,25 @@ export default function AssistantPage({ initialPrompt }) {
                 }`}
               >
                 {msg.role === "assistant" ? (
-                  <ReactMarkdown components={MARKDOWN_COMPONENTS}>
-                    {msg.content}
-                  </ReactMarkdown>
+                  <>
+                    <ReactMarkdown components={MARKDOWN_COMPONENTS}>
+                      {msg.content}
+                    </ReactMarkdown>
+                    {(msg.toolsUsed?.length > 0 || msg.evidence?.length > 0) && (
+                      <div className="mt-2.5 pt-2 border-t border-neutral-800/80 flex flex-wrap items-center gap-1.5">
+                        {Array.from(new Set(msg.toolsUsed || [])).map((tool) => (
+                          <span key={tool} className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-blue-500/10 text-blue-400 border border-blue-500/20">
+                            tool:{tool}
+                          </span>
+                        ))}
+                        {(msg.evidence || []).slice(0, 3).map((ev, i) => (
+                          <span key={i} className="text-[10px] px-1.5 py-0.5 rounded bg-neutral-900 text-neutral-400 border border-neutral-800" title={ev.text}>
+                            CV: {ev.section}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </>
                 ) : (
                   <div className="whitespace-pre-wrap">{msg.content}</div>
                 )}

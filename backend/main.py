@@ -1,4 +1,7 @@
+from collections import defaultdict, deque
+import logging
 import os
+import time
 import uuid
 os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
@@ -7,7 +10,8 @@ os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
 from dotenv import load_dotenv
 load_dotenv()
 
-from fastapi import FastAPI, Depends
+from fastapi import FastAPI, Depends, Request
+from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from dependencies import get_llm_config, LLMConfig
@@ -24,6 +28,31 @@ app.include_router(cv_router)
 app.include_router(github_router)
 app.include_router(jobs_router)
 app.include_router(cover_router)
+
+_req_logger = logging.getLogger("jobhunter.http")
+_rate_buckets: dict[str, deque[float]] = defaultdict(deque)
+_RATE_LIMIT_PATHS = ("/chat", "/cv/import", "/cover/generate", "/jobs/analyze")
+
+
+@app.middleware("http")
+async def observability_and_rate_limit(request: Request, call_next):
+    t0 = time.perf_counter()
+    limit = int(os.getenv("RATE_LIMIT_PER_MIN", "60"))
+    path = request.url.path
+    if limit > 0 and any(path.startswith(p) for p in _RATE_LIMIT_PATHS):
+        client_ip = request.client.host if request.client else "unknown"
+        now = time.monotonic()
+        bucket = _rate_buckets[f"{client_ip}:{path}"]
+        while bucket and now - bucket[0] > 60.0:
+            bucket.popleft()
+        if len(bucket) >= limit:
+            return JSONResponse(status_code=429, content={"detail": "Rate limit exceeded. Please wait a minute."})
+        bucket.append(now)
+
+    response = await call_next(request)
+    duration_ms = (time.perf_counter() - t0) * 1000
+    _req_logger.info("method=%s path=%s status=%d duration_ms=%.1f", request.method, path, response.status_code, duration_ms)
+    return response
 
 default_origins = [
     "http://localhost:5173",
@@ -76,6 +105,7 @@ async def chat(request: ChatRequest, llm: LLMConfig = Depends(get_llm_config)):
         "response": result["messages"][-1]["content"],
         "thread_id": thread_id,
         "tools_used": result.get("tools_used", []),
+        "evidence": result.get("evidence", []),
     }
 
 

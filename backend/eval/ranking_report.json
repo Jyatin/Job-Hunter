@@ -1,4 +1,6 @@
 {
+  "dataset_version": "1.1-synthetic-annotated",
+  "methodology": "5 synthetic candidate profiles x 5 graded job descriptions (relevance 0-3). Relevant threshold for MRR/P@5/R@5 is rel >= 2.",
   "dataset_size": {
     "queries": 5,
     "total_pairs": 25
@@ -7,13 +9,15 @@
   "keyword_baseline": {
     "ndcg_at_5": 1.0,
     "mrr": 1.0,
-    "precision_at_3": 0.6667,
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
     "cases": [
       {
         "case": "Full-Stack AI Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "a1",
           "a2",
@@ -26,7 +30,8 @@
         "case": "Applied AI / RAG Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "b1",
           "b2",
@@ -39,7 +44,8 @@
         "case": "Backend Systems Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "c1",
           "c2",
@@ -52,7 +58,8 @@
         "case": "Cloud & DevOps Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "d1",
           "d2",
@@ -65,7 +72,8 @@
         "case": "Frontend React Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "e1",
           "e2",
@@ -76,33 +84,36 @@
       }
     ]
   },
-  "jobhunter_score_offers": {
-    "ndcg_at_5": 1.0,
+  "dense_only": {
+    "ndcg_at_5": 0.9944,
     "mrr": 1.0,
-    "precision_at_3": 0.6667,
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
     "cases": [
       {
         "case": "Full-Stack AI Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "a1",
           "a2",
           "a3",
-          "a4",
-          "a5"
+          "a5",
+          "a4"
         ]
       },
       {
         "case": "Applied AI / RAG Engineer",
-        "ndcg_at_5": 1.0,
+        "ndcg_at_5": 0.9721,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "b1",
-          "b2",
           "b3",
+          "b2",
           "b4",
           "b5"
         ]
@@ -111,7 +122,8 @@
         "case": "Backend Systems Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "c1",
           "c2",
@@ -124,7 +136,8 @@
         "case": "Cloud & DevOps Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "d1",
           "d2",
@@ -137,7 +150,86 @@
         "case": "Frontend React Engineer",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
-        "precision_at_3": 0.6667,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "e1",
+          "e2",
+          "e3",
+          "e4",
+          "e5"
+        ]
+      }
+    ]
+  },
+  "hybrid_bm25_rrf": {
+    "ndcg_at_5": 1.0,
+    "mrr": 1.0,
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0,
+    "cases": [
+      {
+        "case": "Full-Stack AI Engineer",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "a1",
+          "a2",
+          "a3",
+          "a4",
+          "a5"
+        ]
+      },
+      {
+        "case": "Applied AI / RAG Engineer",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "b1",
+          "b2",
+          "b3",
+          "b4",
+          "b5"
+        ]
+      },
+      {
+        "case": "Backend Systems Engineer",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "c1",
+          "c2",
+          "c3",
+          "c4",
+          "c5"
+        ]
+      },
+      {
+        "case": "Cloud & DevOps Engineer",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "d1",
+          "d2",
+          "d3",
+          "d4",
+          "d5"
+        ]
+      },
+      {
+        "case": "Frontend React Engineer",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
         "ranked_ids": [
           "e1",
           "e2",
