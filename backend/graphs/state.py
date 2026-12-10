@@ -7,6 +7,8 @@ class BaseState(TypedDict, total=False):
     messages: List[dict]
     model: str
     api_key: str | None
+    step_count: int
+    tools_used: List[str]
 
 
 class CVState(TypedDict):
@@ -31,8 +33,10 @@ DEFAULT_CV_STATE: CVState = {
     "cv_id": None,
 }
 
-class CoverLetterState(TypedDict):
+class CoverLetterState(TypedDict, total=False):
     offer: dict
     cv_matches: Annotated[list, operator.add]      # reducer: accumulates results from parallel branches
     github_matches: Annotated[list, operator.add]  # reducer: accumulates results from parallel branches
     cover_letter: str
+    model: str
+    api_key: str | None

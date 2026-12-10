@@ -1,4 +1,5 @@
 from dataclasses import dataclass
+import os
 
 from fastapi import Header
 
@@ -7,6 +8,21 @@ from fastapi import Header
 class LLMConfig:
     model: str
     api_key: str | None
+
+
+def resolve_llm_model(requested_model: str | None, api_key: str | None = None) -> str:
+    """Resolve explicit/header model, falling back to cloud env providers when Ollama is requested."""
+    if requested_model and not requested_model.startswith("ollama/"):
+        return requested_model
+    if os.getenv("LLM_MODEL"):
+        return os.getenv("LLM_MODEL")
+    if os.getenv("GROQ_API_KEY"):
+        return "groq/llama-3.3-70b-versatile"
+    if os.getenv("GEMINI_API_KEY"):
+        return "gemini/gemini-2.0-flash"
+    if os.getenv("OPENAI_API_KEY"):
+        return "gpt-4o-mini"
+    return requested_model or "ollama/qwen2.5:7b"
 
 
 def get_llm_config(

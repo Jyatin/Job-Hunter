@@ -78,6 +78,7 @@ export default function AssistantPage({ initialPrompt }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [copiedIndex, setCopiedIndex] = useState(null);
+  const [threadId, setThreadId] = useState(() => crypto.randomUUID?.() || String(Date.now()));
   const messagesEndRef = useRef(null);
 
   useEffect(() => {
@@ -112,6 +113,7 @@ export default function AssistantPage({ initialPrompt }) {
         body: JSON.stringify({
           message: query.trim(),
           history: historyPayload,
+          thread_id: threadId,
         }),
       });
 
@@ -120,9 +122,14 @@ export default function AssistantPage({ initialPrompt }) {
       }
 
       const data = await res.json();
+      if (data.thread_id) setThreadId(data.thread_id);
       setMessages((prev) => [
         ...prev,
-        { role: "assistant", content: data.response || "No response received." },
+        {
+          role: "assistant",
+          content: data.response || "No response received.",
+          toolsUsed: data.tools_used || [],
+        },
       ]);
     } catch (err) {
       setError(err.message || "Failed to reach AI Career Advisor.");

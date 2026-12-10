@@ -1,0 +1,87 @@
+[
+  {
+    "name": "Full-Stack AI Engineer",
+    "profile": {
+      "name": "Candidate A",
+      "email": "a@example.com",
+      "target_role": "Full Stack AI Engineer",
+      "summary": "Full stack developer building React, FastAPI, LangGraph, RAG, and PostgreSQL applications.",
+      "tech_skills": ["React", "TypeScript", "Python", "FastAPI", "LangGraph", "PostgreSQL", "Docker"]
+    },
+    "offers": [
+      {"id": "a1", "title": "Full Stack AI Engineer", "skills": ["React", "FastAPI", "LangGraph", "Python"], "description": "Build LLM agents, RAG pipelines, and React dashboards.", "relevance": 3},
+      {"id": "a2", "title": "Python Backend Engineer", "skills": ["Python", "FastAPI", "PostgreSQL", "Docker"], "description": "Design scalable REST APIs and async microservices.", "relevance": 2},
+      {"id": "a3", "title": "Frontend React Developer", "skills": ["React", "TypeScript", "CSS"], "description": "Build responsive web interfaces and component libraries.", "relevance": 1},
+      {"id": "a4", "title": "Java Spring Boot Developer", "skills": ["Java", "Spring", "Oracle"], "description": "Enterprise banking backend in Java.", "relevance": 0},
+      {"id": "a5", "title": "Sales Operations Analyst", "skills": ["Excel", "CRM", "Salesforce"], "description": "Manage pipeline reporting and sales ops.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Applied AI / RAG Engineer",
+    "profile": {
+      "name": "Candidate B",
+      "email": "b@example.com",
+      "target_role": "Applied AI Engineer",
+      "summary": "ML & GenAI engineer focused on vector search, ChromaDB, embeddings, DeepEval, and LLM workflows.",
+      "tech_skills": ["Python", "PyTorch", "ChromaDB", "RAG", "LangChain", "FastAPI"]
+    },
+    "offers": [
+      {"id": "b1", "title": "GenAI & RAG Engineer", "skills": ["Python", "RAG", "ChromaDB", "PyTorch"], "description": "Develop retrieval-augmented generation and LLM evaluation pipelines.", "relevance": 3},
+      {"id": "b2", "title": "Machine Learning Engineer (NLP)", "skills": ["Python", "PyTorch", "Transformers"], "description": "Fine-tune and evaluate embedding and text models.", "relevance": 2},
+      {"id": "b3", "title": "Backend Python Developer", "skills": ["Python", "FastAPI", "Redis"], "description": "Build high-throughput APIs for AI products.", "relevance": 1},
+      {"id": "b4", "title": "iOS Swift Engineer", "skills": ["Swift", "UIKit", "Xcode"], "description": "Mobile iOS application development.", "relevance": 0},
+      {"id": "b5", "title": "HR Recruiter", "skills": ["Sourcing", "Interviews"], "description": "Technical talent acquisition.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Backend Systems Engineer",
+    "profile": {
+      "name": "Candidate C",
+      "email": "c@example.com",
+      "target_role": "Backend Engineer",
+      "summary": "Backend engineer experienced in Node.js, Express, MongoDB, Redis, JWT, and microservices.",
+      "tech_skills": ["Node.js", "Express.js", "MongoDB", "Redis", "JWT", "Docker", "REST APIs"]
+    },
+    "offers": [
+      {"id": "c1", "title": "Senior Backend Node.js Engineer", "skills": ["Node.js", "MongoDB", "Redis", "Docker"], "description": "Scale distributed REST APIs, caching, and auth services.", "relevance": 3},
+      {"id": "c2", "title": "MERN Full Stack Developer", "skills": ["MongoDB", "Express.js", "React", "Node.js"], "description": "End-to-end web platform engineering.", "relevance": 2},
+      {"id": "c3", "title": "DevOps Platform Engineer", "skills": ["Docker", "Kubernetes", "AWS"], "description": "Container orchestration and CI/CD.", "relevance": 1},
+      {"id": "c4", "title": "Embedded C Firmware Engineer", "skills": ["C", "RTOS", "ARM"], "description": "Low-level microcontroller firmware.", "relevance": 0},
+      {"id": "c5", "title": "Graphic Designer", "skills": ["Figma", "Illustrator"], "description": "Brand and marketing visuals.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Cloud & DevOps Engineer",
+    "profile": {
+      "name": "Candidate D",
+      "email": "d@example.com",
+      "target_role": "Cloud Migration Engineer",
+      "summary": "Cloud engineer building AWS CDK, Lambda, DynamoDB, Aurora PostgreSQL, and Docker pipelines.",
+      "tech_skills": ["AWS", "Docker", "PostgreSQL", "Python", "Lambda", "Terraform"]
+    },
+    "offers": [
+      {"id": "d1", "title": "AWS Cloud Infrastructure Engineer", "skills": ["AWS", "Lambda", "PostgreSQL", "Docker"], "description": "Design serverless AWS architectures and database migrations.", "relevance": 3},
+      {"id": "d2", "title": "Site Reliability Engineer", "skills": ["Docker", "Python", "AWS", "Terraform"], "description": "Automate cloud deployments and observability.", "relevance": 2},
+      {"id": "d3", "title": "Data Engineer", "skills": ["Python", "PostgreSQL", "SQL"], "description": "Build ETL pipelines and warehouses.", "relevance": 1},
+      {"id": "d4", "title": "Angular Frontend Developer", "skills": ["Angular", "RxJS"], "description": "Single-page enterprise portal.", "relevance": 0},
+      {"id": "d5", "title": "Content Writer", "skills": ["SEO", "Copywriting"], "description": "Technical blog writing.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Frontend React Engineer",
+    "profile": {
+      "name": "Candidate E",
+      "email": "e@example.com",
+      "target_role": "Frontend Engineer",
+      "summary": "Frontend engineer specializing in React, Next.js, TypeScript, Tailwind CSS, and Jest testing.",
+      "tech_skills": ["React", "Next.js", "TypeScript", "Tailwind CSS", "Jest", "JavaScript"]
+    },
+    "offers": [
+      {"id": "e1", "title": "Frontend React / Next.js Engineer", "skills": ["React", "Next.js", "TypeScript", "Tailwind CSS"], "description": "Build modern web apps with React 19 and TypeScript.", "relevance": 3},
+      {"id": "e2", "title": "UI Engineer (JavaScript)", "skills": ["JavaScript", "React", "Jest"], "description": "Develop accessible UI components and unit tests.", "relevance": 2},
+      {"id": "e3", "title": "Full Stack JavaScript Developer", "skills": ["React", "Node.js", "MongoDB"], "description": "Build customer-facing web products.", "relevance": 1},
+      {"id": "e4", "title": "SAP ABAP Consultant", "skills": ["SAP", "ABAP"], "description": "ERP customization.", "relevance": 0},
+      {"id": "e5", "title": "Account Executive", "skills": ["B2B Sales"], "description": "Enterprise software sales.", "relevance": 0}
+    ]
+  }
+]

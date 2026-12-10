@@ -1,16 +1,17 @@
+from dependencies import resolve_llm_model
 from graphs.state import CoverLetterState
 from litellm import completion
 
 def assemble_cover_letter_node(state: CoverLetterState) -> dict:
     # Retrieve elements
     offer = state["offer"]
-    cv_matches = state["cv_matches"]
-    github_matches = state["github_matches"]
+    cv_matches = state.get("cv_matches", [])
+    github_matches = state.get("github_matches", [])
     target_lang = offer.get("language", "English")
 
     # Format matches
-    cv_matches_text = "\n".join([f"- {match['text']}" for match in cv_matches])
-    github_matches_text = "\n".join([f"- {match['repo']} {match['text'][:500]}" for match in github_matches])
+    cv_matches_text = "\n".join([f"- {match['text']}" for match in cv_matches]) or "- Candidate profile loaded."
+    github_matches_text = "\n".join([f"- {match['repo']} {match['text'][:500]}" for match in github_matches]) or "- No GitHub repositories indexed."
 
     messages = [
         {
@@ -36,10 +37,21 @@ def assemble_cover_letter_node(state: CoverLetterState) -> dict:
             """
         }
     ]
-    response = completion(
-        model="ollama/qwen2.5:7b",
-        messages=messages,
-        temperature=0.7
-    )
-    cover_letter_text = response.choices[0].message.content
+    model = resolve_llm_model(state.get("model"), state.get("api_key"))
+    api_key = state.get("api_key")
+    try:
+        response = completion(
+            model=model,
+            messages=messages,
+            temperature=0.7,
+            api_key=api_key,
+            timeout=25,
+        )
+        cover_letter_text = response.choices[0].message.content
+    except Exception:
+        cover_letter_text = (
+            f"Cover letter generation is not connected to an LLM yet on this server. "
+            f"Configure an API key in Settings or add GROQ_API_KEY / GEMINI_API_KEY in Render.\n\n"
+            f"Matched CV highlights for {offer.get('intitule', 'this role')}:\n{cv_matches_text}"
+        )
     return {"cover_letter": cover_letter_text}

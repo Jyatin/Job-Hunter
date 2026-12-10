@@ -1,4 +1,5 @@
 import os
+import uuid
 os.environ["LITELLM_LOCAL_MODEL_COST_MAP"] = "True"
 os.environ.setdefault("HF_HUB_OFFLINE", "1")
 os.environ.setdefault("TRANSFORMERS_OFFLINE", "1")
@@ -50,6 +51,7 @@ app.add_middleware(
 class ChatRequest(BaseModel):
     message: str
     history: list[dict] = []
+    thread_id: str | None = None
 
 @app.get("/health")
 def health():
@@ -57,9 +59,23 @@ def health():
 
 @app.post("/chat")
 async def chat(request: ChatRequest, llm: LLMConfig = Depends(get_llm_config)):
-    """Receive a user message and return a response from the LLM."""
+    """Receive a user message and return a response from the tool-calling career agent."""
+    thread_id = request.thread_id or str(uuid.uuid4())
     messages = request.history + [{"role": "user", "content": request.message}]
-    result = graph.invoke({"messages": messages, "model": llm.model, "api_key": llm.api_key})
-    return {"response": result["messages"][-1]["content"]}
+    result = graph.invoke(
+        {
+            "messages": messages,
+            "model": llm.model,
+            "api_key": llm.api_key,
+            "step_count": 0,
+            "tools_used": [],
+        },
+        config={"configurable": {"thread_id": thread_id}},
+    )
+    return {
+        "response": result["messages"][-1]["content"],
+        "thread_id": thread_id,
+        "tools_used": result.get("tools_used", []),
+    }
 
 

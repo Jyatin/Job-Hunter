@@ -1,0 +1,6 @@
+{
+  "status": "skipped_no_live_llm",
+  "judge_model": "ollama/qwen2.5:7b",
+  "error": "litellm.Timeout: OllamaException: litellm.Timeout: Read timed out. Timeout passed=30.0, time taken=30.004 seconds",
+  "instructions": "Start Ollama locally or set GROQ_API_KEY / GEMINI_API_KEY / OPENAI_API_KEY in backend/.env and re-run `python eval/run_deepeval.py`."
+}

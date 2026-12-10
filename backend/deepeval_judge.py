@@ -1,38 +1,39 @@
 import json
+import os
 import re
 from typing import Optional, Union
 
 import litellm
 from pydantic import BaseModel
 from deepeval.models import DeepEvalBaseLLM
+from dependencies import resolve_llm_model
 
 
 class OllamaJudge(DeepEvalBaseLLM):
-    """DeepEval judge backed by a local Ollama model via LiteLLM.
-
-    Ollama runs locally and avoids cloud API restrictions. qwen2.5:7b is
-    already used by this project for CV analysis, so no extra setup needed.
-    """
+    """DeepEval judge backed by cloud LLM (Groq/Gemini/OpenAI) or local Ollama via LiteLLM."""
 
     OLLAMA_MODEL = "ollama/qwen2.5:7b"
 
+    def __init__(self, model: Optional[str] = None):
+        self.model = model or resolve_llm_model(os.getenv("LLM_MODEL") or self.OLLAMA_MODEL)
+        super().__init__()
+
     def load_model(self) -> str:
-        return self.OLLAMA_MODEL
+        return self.model
 
     def _complete(self, prompt: str) -> str:
         response = litellm.completion(
-            model=self.OLLAMA_MODEL,
+            model=self.model,
             messages=[{"role": "user", "content": prompt}],
             temperature=0.0,
             max_tokens=1024,
+            timeout=120,
         )
         return response.choices[0].message.content
 
     def generate(
         self, prompt: str, schema: Optional[type[BaseModel]] = None
     ) -> Union[str, BaseModel]:
-        # When DeepEval needs structured output, we embed the JSON schema in
-        # the prompt — Ollama models don't support native function calling.
         if schema is not None:
             schema_str = json.dumps(schema.model_json_schema(), indent=2)
             prompt = (
@@ -55,4 +56,4 @@ class OllamaJudge(DeepEvalBaseLLM):
         return self.generate(prompt, schema)
 
     def get_model_name(self) -> str:
-        return "qwen2.5:7b (Ollama local)"
+        return self.model
