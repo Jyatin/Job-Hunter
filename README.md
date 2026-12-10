@@ -344,6 +344,10 @@ Recorded `sentence_transformers_MiniLM` results (`eval/ranking_report.json`, 10 
 - **Keyword Baseline**: `NDCG@5 = 0.9682` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
 - **Dense/Cosine Only (`MiniLM`)**: `NDCG@5 = 0.9909` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
 - **Hybrid BM25 + RRF**: `NDCG@5 = 0.9972` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+- **10-Fold LOOCV Learning-to-Rank (`eval/train_ltr.py`, `eval/ltr_report.json`)**: `NDCG@5 = 0.9815` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000` (learned weights persisted in `eval/ltr_weights.json`)
+
+### Durable Persistence (`DATABASE_URL`)
+- Supports **PostgreSQL** (`DATABASE_URL=postgresql://...` via `psycopg[binary]`, e.g. Neon or Supabase) for durable multi-session storage across cloud restarts, falling back automatically to local SQLite (`cv_database.db`) when `DATABASE_URL` is unset.
 
 Run the 10-question DeepEval RAG suite (answerable, multi-section, and unanswerable refusal traps):
 ```bash

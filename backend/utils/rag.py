@@ -31,6 +31,16 @@ RANKING_WEIGHTS = {
     "preference_match": 0.03,
 }
 
+_LTR_WEIGHTS_PATH = os.path.join(os.path.dirname(os.path.dirname(__file__)), "eval", "ltr_weights.json")
+if os.path.exists(_LTR_WEIGHTS_PATH):
+    try:
+        with open(_LTR_WEIGHTS_PATH, "r", encoding="utf-8") as _f:
+            _loaded_w = json.load(_f)
+        if isinstance(_loaded_w, dict) and all(k in _loaded_w for k in RANKING_WEIGHTS):
+            RANKING_WEIGHTS = {k: float(_loaded_w[k]) for k in RANKING_WEIGHTS}
+    except Exception:
+        pass
+
 
 def tokenize_tech(text: str) -> list[str]:
     """Tokenize text while preserving technical terms like c++, c#, node.js, ci/cd."""

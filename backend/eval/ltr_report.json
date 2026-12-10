@@ -1,0 +1,18 @@
+{
+  "method": "10-fold Leave-One-Query-Out CV (Projected Ridge GD)",
+  "rag_mode": "sentence_transformers_MiniLM",
+  "loocv_metrics": {
+    "ndcg_at_5": 0.9815,
+    "mrr": 1.0,
+    "precision_at_5": 0.4,
+    "recall_at_5": 1.0
+  },
+  "learned_weights": {
+    "semantic": 0.253,
+    "lexical_bm25": 0.5241,
+    "rrf": 0.0,
+    "skill_overlap": 0.1433,
+    "role_alignment": 0.0796,
+    "preference_match": 0.0
+  }
+}

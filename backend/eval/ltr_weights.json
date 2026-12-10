@@ -1,0 +1,8 @@
+{
+  "semantic": 0.253,
+  "lexical_bm25": 0.5241,
+  "rrf": 0.0,
+  "skill_overlap": 0.1433,
+  "role_alignment": 0.0796,
+  "preference_match": 0.0
+}
