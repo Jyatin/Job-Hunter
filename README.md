@@ -335,17 +335,17 @@ sequenceDiagram
 - Conditionally invokes 5 registered tools: `retrieve_cv`, `search_jobs`, `analyze_job_fit`, `get_github_repos`, and `generate_cover_letter`, while grounding responses in top-3 retrieved CV chunks.
 
 ### Offline Ranking & RAG Evaluation (`backend/eval/`)
-Run the 25-pair offline ranking benchmark (`eval/benchmark_ranking.py`, `eval/ranking_dataset.json`):
+Run the 50-pair offline ranking benchmark (`eval/benchmark_ranking.py`, `eval/ranking_dataset.json`):
 ```bash
 cd backend
 .\.venv\Scripts\python.exe eval\benchmark_ranking.py
 ```
-Recorded `LIGHTWEIGHT_RAG=1` results (`eval/ranking_report.json`, 5 synthetic profiles × 5 graded jobs):
-- **Keyword Baseline**: `NDCG@5 = 1.0000` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
-- **Dense/Cosine Only**: `NDCG@5 = 0.9944` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
-- **Hybrid BM25 + RRF**: `NDCG@5 = 1.0000` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+Recorded `sentence_transformers_MiniLM` results (`eval/ranking_report.json`, 10 synthetic profiles × 5 graded jobs, including paraphrase & exact-stack cases):
+- **Keyword Baseline**: `NDCG@5 = 0.9682` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+- **Dense/Cosine Only (`MiniLM`)**: `NDCG@5 = 0.9909` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
+- **Hybrid BM25 + RRF**: `NDCG@5 = 0.9972` | `MRR = 1.0000` | `P@5 = 0.4000` | `R@5 = 1.0000`
 
-Run the DeepEval RAG suite (`ContextualRelevancy`, `Faithfulness`, `AnswerRelevancy`):
+Run the 10-question DeepEval RAG suite (answerable, multi-section, and unanswerable refusal traps):
 ```bash
 cd backend
 .\.venv\Scripts\python.exe eval\run_deepeval.py

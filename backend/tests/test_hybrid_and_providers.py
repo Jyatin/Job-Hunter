@@ -86,3 +86,30 @@ def test_cv_import_rejects_invalid_pdf_header():
     )
     assert res.status_code == 400
     assert "Invalid PDF" in res.json()["detail"]
+
+
+def test_session_id_user_isolation(sample_profile):
+    save_cv(sample_profile, user_id="user-alpha")
+    r_alpha = client.get("/cv/latest", headers={"X-Session-Id": "user-alpha"})
+    r_beta = client.get("/cv/latest", headers={"X-Session-Id": "user-beta"})
+    assert r_alpha.status_code == 200
+    assert r_alpha.json()["cv"]["name"] == sample_profile.name
+    assert r_beta.status_code == 200
+    assert r_beta.json()["cv"] is None
+
+
+def test_chat_stream_sse_events(sample_profile):
+    save_cv(sample_profile, user_id="stream-user")
+    mock_resp = MagicMock()
+    mock_resp.choices = [MagicMock(message=MagicMock(content="Hello streamed career advice", tool_calls=None))]
+    with patch("graphs.chat_graph.completion", return_value=mock_resp):
+        res = client.post(
+            "/chat/stream",
+            json={"message": "Hi", "history": [], "thread_id": "sse-1"},
+            headers={"X-Session-Id": "stream-user", "X-Llm-Model": "groq/llama-3.3-70b-versatile", "X-Llm-Api-Key": "k"},
+        )
+    assert res.status_code == 200
+    assert "event: status" in res.text
+    assert "event: token" in res.text
+    assert "event: done" in res.text
+    assert "Hello" in res.text

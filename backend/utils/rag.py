@@ -601,7 +601,7 @@ def _cv_to_query_text(cv: CVProfile) -> str:
     return " ".join(p for p in parts if p)
 
 
-def score_offers(offers: list[dict], weights: dict[str, float] | None = None) -> list[dict]:
+def score_offers(offers: list[dict], weights: dict[str, float] | None = None, user_id: str = "default") -> list[dict]:
     """
     Score and rank job offers using Hybrid Retrieval (BM25 + Dense Cosine + RRF),
     technical skill overlap, role alignment, user preferences, and GitHub projects.
@@ -611,10 +611,10 @@ def score_offers(offers: list[dict], weights: dict[str, float] | None = None) ->
         return []
 
     w = weights or RANKING_WEIGHTS
-    cv = get_latest_cv()
+    cv = get_latest_cv(user_id=user_id)
     cv_skills = cv.tech_skills or [] if cv else []
     cv_skills_lower = [s.lower() for s in cv_skills]
-    prefs = get_user_preferences() or {}
+    prefs = get_user_preferences(user_id=user_id) or {}
 
     offer_texts = [
         f"{offer.get('title') or offer.get('intitule', '')} {' '.join(offer.get('skills') or [])} {offer.get('description', '')[:1000]}"

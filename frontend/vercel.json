@@ -13,6 +13,10 @@
       "destination": "https://jyatin-job-hunter.onrender.com/jobs/:path*"
     },
     {
+      "source": "/chat/:path*",
+      "destination": "https://jyatin-job-hunter.onrender.com/chat/:path*"
+    },
+    {
       "source": "/chat",
       "destination": "https://jyatin-job-hunter.onrender.com/chat"
     },

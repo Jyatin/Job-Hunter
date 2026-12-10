@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends, Query
 from pydantic import BaseModel
-from dependencies import get_llm_config, LLMConfig
+from dependencies import get_llm_config, get_user_id, LLMConfig
 from utils.database import get_latest_cv, get_user_preferences, save_user_preferences
 from utils.france_travail import france_travail
 from utils.locations import COUNTRIES, DEFAULT_COUNTRY, get_country
@@ -75,15 +75,15 @@ def list_provider_statuses():
 
 
 @router.get("/preferences")
-def get_preferences():
+def get_preferences(user_id: str = Depends(get_user_id)):
     """Return current persisted user preferences."""
-    return {"preferences": get_user_preferences()}
+    return {"preferences": get_user_preferences(user_id=user_id)}
 
 
 @router.post("/preferences")
-def update_preferences(req: UserPreferencesRequest):
+def update_preferences(req: UserPreferencesRequest, user_id: str = Depends(get_user_id)):
     """Save or update user search and workplace preferences."""
-    updated = save_user_preferences(req.model_dump())
+    updated = save_user_preferences(req.model_dump(), user_id=user_id)
     return {"preferences": updated, "message": "Preferences saved successfully"}
 
 
@@ -199,17 +199,21 @@ def get_offer(offer_id: str):
 
 
 @router.post("/score")
-def score_job_offers(request: ScoreRequest):
+def score_job_offers(request: ScoreRequest, user_id: str = Depends(get_user_id)):
     """Score and rank offers by semantic similarity against the stored CV and GitHub repos."""
     if not request.offers:
         return {"scored_offers": []}
-    return {"scored_offers": score_offers(request.offers)}
+    return {"scored_offers": score_offers(request.offers, user_id=user_id)}
 
 
 @router.post("/analyze")
-def analyze(request: AnalyzeRequest, llm: LLMConfig = Depends(get_llm_config)):
+def analyze(
+    request: AnalyzeRequest,
+    llm: LLMConfig = Depends(get_llm_config),
+    user_id: str = Depends(get_user_id),
+):
     """Analyze the match between the stored CV and a job offer using RAG."""
-    cv = get_latest_cv()
+    cv = get_latest_cv(user_id=user_id)
     if cv is None:
         raise HTTPException(status_code=404, detail="Aucun CV trouvé.")
 
@@ -225,9 +229,9 @@ def analyze(request: AnalyzeRequest, llm: LLMConfig = Depends(get_llm_config)):
 
 
 @router.post("/auto-apply")
-def auto_apply_job(request: AutoApplyRequest):
+def auto_apply_job(request: AutoApplyRequest, user_id: str = Depends(get_user_id)):
     """Launch a visible Playwright browser window to autofill the job application form from the stored CV."""
-    cv = get_latest_cv()
+    cv = get_latest_cv(user_id=user_id)
     if cv is None:
         raise HTTPException(status_code=404, detail="No CV profile found. Upload a resume first.")
     try:

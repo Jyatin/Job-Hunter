@@ -1,4 +1,5 @@
 from collections import defaultdict, deque
+import json
 import logging
 import os
 import time
@@ -11,10 +12,10 @@ from dotenv import load_dotenv
 load_dotenv()
 
 from fastapi import FastAPI, Depends, Request
-from fastapi.responses import JSONResponse
+from fastapi.responses import JSONResponse, StreamingResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
-from dependencies import get_llm_config, LLMConfig
+from dependencies import get_llm_config, get_user_id, LLMConfig
 from graphs.chat_graph import graph
 from utils.database import init_db
 from routers.cv import router as cv_router
@@ -87,9 +88,13 @@ def health():
     return {"status": "ok"}
 
 @app.post("/chat")
-async def chat(request: ChatRequest, llm: LLMConfig = Depends(get_llm_config)):
+async def chat(
+    request: ChatRequest,
+    llm: LLMConfig = Depends(get_llm_config),
+    user_id: str = Depends(get_user_id),
+):
     """Receive a user message and return a response from the tool-calling career agent."""
-    thread_id = request.thread_id or str(uuid.uuid4())
+    thread_id = f"{user_id}:{request.thread_id or uuid.uuid4()}"
     messages = request.history + [{"role": "user", "content": request.message}]
     result = graph.invoke(
         {
@@ -103,9 +108,67 @@ async def chat(request: ChatRequest, llm: LLMConfig = Depends(get_llm_config)):
     )
     return {
         "response": result["messages"][-1]["content"],
-        "thread_id": thread_id,
+        "thread_id": thread_id.split(":", 1)[-1],
         "tools_used": result.get("tools_used", []),
         "evidence": result.get("evidence", []),
     }
+
+
+@app.post("/chat/stream")
+async def chat_stream(
+    request: ChatRequest,
+    llm: LLMConfig = Depends(get_llm_config),
+    user_id: str = Depends(get_user_id),
+):
+    """Stream agent tool status and response tokens over Server-Sent Events (SSE)."""
+    raw_tid = request.thread_id or str(uuid.uuid4())
+    thread_id = f"{user_id}:{raw_tid}"
+    messages = request.history + [{"role": "user", "content": request.message}]
+
+    def _sse(event: str, data: dict) -> str:
+        return f"event: {event}\ndata: {json.dumps(data, ensure_ascii=False)}\n\n"
+
+    def event_generator():
+        yield _sse("status", {"step": "Retrieving CV context..."})
+        final_text = ""
+        tools_used: list[str] = []
+        evidence: list[dict] = []
+
+        for update in graph.stream(
+            {
+                "messages": messages,
+                "model": llm.model,
+                "api_key": llm.api_key,
+                "step_count": 0,
+                "tools_used": [],
+            },
+            config={"configurable": {"thread_id": thread_id}},
+            stream_mode="updates",
+        ):
+            if "agent" in update:
+                node_out = update["agent"]
+                evidence = node_out.get("evidence", evidence)
+                last_m = (node_out.get("messages") or [{}])[-1]
+                if last_m.get("tool_calls"):
+                    names = [tc.get("function", {}).get("name", "tool") for tc in last_m["tool_calls"]]
+                    yield _sse("status", {"step": f"Running {', '.join(names)}..."})
+                else:
+                    final_text = last_m.get("content", "")
+            if "tools" in update:
+                tools_used = update["tools"].get("tools_used", tools_used)
+
+        # Stream tokens progressively for responsive UI rendering
+        words = final_text.split(" ")
+        for idx, word in enumerate(words):
+            delta = word if idx == 0 else " " + word
+            yield _sse("token", {"delta": delta})
+
+        yield _sse("done", {
+            "thread_id": raw_tid,
+            "tools_used": tools_used,
+            "evidence": evidence,
+        })
+
+    return StreamingResponse(event_generator(), media_type="text/event-stream")
 
 

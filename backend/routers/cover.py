@@ -1,6 +1,6 @@
 from fastapi import APIRouter, HTTPException, Depends
 from pydantic import BaseModel
-from dependencies import get_llm_config, LLMConfig
+from dependencies import get_llm_config, get_user_id, LLMConfig
 from utils.database import get_latest_cv
 from utils.rag import cv_rag
 from graphs.cover_graph import cover_graph
@@ -14,9 +14,13 @@ class CoverRequest(BaseModel):
 
 
 @router.post("/generate")
-def generate_cover_letter(request: CoverRequest, llm: LLMConfig = Depends(get_llm_config)):
+def generate_cover_letter(
+    request: CoverRequest,
+    llm: LLMConfig = Depends(get_llm_config),
+    user_id: str = Depends(get_user_id),
+):
     """Run the cover letter multi-agent graph and return the generated letter."""
-    cv = get_latest_cv()
+    cv = get_latest_cv(user_id=user_id)
     if cv is None:
         raise HTTPException(status_code=404, detail="No CV profile found. Upload a resume first.")
     cv_rag.index_cv(cv)

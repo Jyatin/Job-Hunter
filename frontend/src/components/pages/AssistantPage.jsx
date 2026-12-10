@@ -101,13 +101,17 @@ export default function AssistantPage({ initialPrompt }) {
     }));
 
     const userMessage = { role: "user", content: query.trim() };
-    setMessages((prev) => [...prev, userMessage]);
+    setMessages((prev) => [
+      ...prev,
+      userMessage,
+      { role: "assistant", content: "", toolsUsed: [], evidence: [], statusStep: "Connecting..." },
+    ]);
     setInput("");
     setLoading(true);
     setError(null);
 
     try {
-      const res = await apiFetch("/chat", {
+      const res = await apiFetch("/chat/stream", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -117,31 +121,77 @@ export default function AssistantPage({ initialPrompt }) {
         }),
       });
 
-      if (!res.ok) {
+      if (!res.ok || !res.body) {
         throw new Error(`Server returned HTTP ${res.status}`);
       }
 
-      const data = await res.json();
-      if (data.thread_id) setThreadId(data.thread_id);
-      setMessages((prev) => [
-        ...prev,
-        {
-          role: "assistant",
-          content: data.response || "No response received.",
-          toolsUsed: data.tools_used || [],
-          evidence: data.evidence || [],
-        },
-      ]);
+      const reader = res.body.getReader();
+      const decoder = new TextDecoder();
+      let buffer = "";
+      let currentEvent = "message";
+
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split("\n");
+        buffer = lines.pop() || "";
+
+        for (const line of lines) {
+          if (line.startsWith("event:")) {
+            currentEvent = line.slice(6).trim();
+          } else if (line.startsWith("data:")) {
+            const rawData = line.slice(5).trim();
+            if (!rawData) continue;
+            try {
+              const payload = JSON.parse(rawData);
+              if (currentEvent === "status") {
+                setMessages((prev) => {
+                  const next = [...prev];
+                  next[next.length - 1] = { ...next[next.length - 1], statusStep: payload.step };
+                  return next;
+                });
+              } else if (currentEvent === "token") {
+                setMessages((prev) => {
+                  const next = [...prev];
+                  const last = next[next.length - 1];
+                  next[next.length - 1] = {
+                    ...last,
+                    statusStep: null,
+                    content: (last.content || "") + (payload.delta || ""),
+                  };
+                  return next;
+                });
+              } else if (currentEvent === "done") {
+                if (payload.thread_id) setThreadId(payload.thread_id);
+                setMessages((prev) => {
+                  const next = [...prev];
+                  const last = next[next.length - 1];
+                  next[next.length - 1] = {
+                    ...last,
+                    statusStep: null,
+                    toolsUsed: payload.tools_used || [],
+                    evidence: payload.evidence || [],
+                  };
+                  return next;
+                });
+              }
+            } catch {
+              // ignore malformed SSE chunk
+            }
+          }
+        }
+      }
     } catch (err) {
       setError(err.message || "Failed to reach AI Career Advisor.");
-      setMessages((prev) => [
-        ...prev,
-        {
+      setMessages((prev) => {
+        const next = [...prev];
+        next[next.length - 1] = {
           role: "assistant",
-          content:
-            "I could not complete the request. Please verify that the local LLM service (Ollama) is running.",
-        },
-      ]);
+          content: "I could not complete the request. Please verify the backend connection or LLM settings.",
+        };
+        return next;
+      });
     } finally {
       setLoading(false);
     }
@@ -244,6 +294,11 @@ export default function AssistantPage({ initialPrompt }) {
               >
                 {msg.role === "assistant" ? (
                   <>
+                    {msg.statusStep && !msg.content && (
+                      <div className="text-xs text-blue-400 animate-pulse font-mono">
+                        {msg.statusStep}
+                      </div>
+                    )}
                     <ReactMarkdown components={MARKDOWN_COMPONENTS}>
                       {msg.content}
                     </ReactMarkdown>

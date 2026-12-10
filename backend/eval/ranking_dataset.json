@@ -1,6 +1,6 @@
 [
   {
-    "name": "Full-Stack AI Engineer",
+    "name": "Full-Stack AI Engineer (Exact + Semantic)",
     "profile": {
       "name": "Candidate A",
       "email": "a@example.com",
@@ -82,6 +82,91 @@
       {"id": "e3", "title": "Full Stack JavaScript Developer", "skills": ["React", "Node.js", "MongoDB"], "description": "Build customer-facing web products.", "relevance": 1},
       {"id": "e4", "title": "SAP ABAP Consultant", "skills": ["SAP", "ABAP"], "description": "ERP customization.", "relevance": 0},
       {"id": "e5", "title": "Account Executive", "skills": ["B2B Sales"], "description": "Enterprise software sales.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Semantic Paraphrase: Serverless Cloud vs Keyword Trap",
+    "profile": {
+      "name": "Candidate F",
+      "email": "f@example.com",
+      "target_role": "Distributed Systems Developer",
+      "summary": "Architected event-driven serverless functions, NoSQL key-value stores, and zero-downtime relational database replication.",
+      "tech_skills": ["AWS Lambda", "DynamoDB", "Aurora", "DMS"]
+    },
+    "offers": [
+      {"id": "f1", "title": "Serverless Platform Architect", "skills": [], "description": "Design event-driven cloud computing, managed NoSQL databases, and live database migration pipelines.", "relevance": 3},
+      {"id": "f2", "title": "Cloud Backend Developer", "skills": ["Cloud Functions", "NoSQL"], "description": "Build scalable cloud services with automated data replication.", "relevance": 2},
+      {"id": "f3", "title": "Junior QA Tester", "skills": ["Manual Testing"], "description": "Write test plans for distributed systems.", "relevance": 1},
+      {"id": "f4", "title": "WordPress Developer", "skills": ["PHP", "CSS"], "description": "Build marketing websites.", "relevance": 0},
+      {"id": "f5", "title": "Social Media Manager", "skills": ["Instagram"], "description": "Grow brand channels.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Semantic Paraphrase: NLP & Semantic Search",
+    "profile": {
+      "name": "Candidate G",
+      "email": "g@example.com",
+      "target_role": "NLP Scientist",
+      "summary": "Trained neural text encoders, semantic similarity search, and automated hallucination evaluation for document QA.",
+      "tech_skills": ["Transformers", "SentenceTransformers", "ChromaDB"]
+    },
+    "offers": [
+      {"id": "g1", "title": "Conversational AI & Retrieval Specialist", "skills": [], "description": "Build dense vector search, document question answering, and factual grounding metrics for large language models.", "relevance": 3},
+      {"id": "g2", "title": "Research Engineer - Language Understanding", "skills": ["Embeddings", "Evaluation"], "description": "Improve semantic retrieval and neural ranking.", "relevance": 2},
+      {"id": "g3", "title": "Data Analyst", "skills": ["Tableau", "Excel"], "description": "Analyze business KPIs and text reports.", "relevance": 1},
+      {"id": "g4", "title": "Shopify Theme Developer", "skills": ["Liquid", "CSS"], "description": "Customize storefront templates.", "relevance": 0},
+      {"id": "g5", "title": "Payroll Specialist", "skills": ["Accounting"], "description": "Process monthly payroll.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Exact Stack Discrimination: C++ Systems vs Web",
+    "profile": {
+      "name": "Candidate H",
+      "email": "h@example.com",
+      "target_role": "Systems Software Engineer",
+      "summary": "Low-latency trading engines and memory-safe concurrent services in C++, Linux, and gRPC.",
+      "tech_skills": ["C++", "Linux", "gRPC", "CMake"]
+    },
+    "offers": [
+      {"id": "h1", "title": "Low-Latency C++ Systems Engineer", "skills": ["C++", "Linux", "gRPC"], "description": "High-frequency matching engine and lock-free concurrency.", "relevance": 3},
+      {"id": "h2", "title": "Backend Infrastructure Engineer", "skills": ["C++", "Networking"], "description": "Optimize distributed storage protocols.", "relevance": 2},
+      {"id": "h3", "title": "QA Automation Engineer", "skills": ["Python", "Linux"], "description": "Test Linux server deployments.", "relevance": 1},
+      {"id": "h4", "title": "React UI Designer", "skills": ["React", "Figma"], "description": "Design web interfaces.", "relevance": 0},
+      {"id": "h5", "title": "Digital Marketing Lead", "skills": ["Google Ads"], "description": "Run paid campaigns.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Semantic Paraphrase: Geospatial Analytics",
+    "profile": {
+      "name": "Candidate I",
+      "email": "i@example.com",
+      "target_role": "Location Intelligence Engineer",
+      "summary": "Built interactive spatial heatmaps, geotagged demand clustering, and REST backends with Flask and MongoDB.",
+      "tech_skills": ["Flask", "MongoDB", "Leaflet.js"]
+    },
+    "offers": [
+      {"id": "i1", "title": "Geospatial Data & Mapping Engineer", "skills": [], "description": "Create location-based heatmaps, spatial clustering, and geographic market insights APIs.", "relevance": 3},
+      {"id": "i2", "title": "Python GIS Backend Developer", "skills": ["Python", "GIS"], "description": "Serve spatial queries and map tiles.", "relevance": 2},
+      {"id": "i3", "title": "Web Analytics Engineer", "skills": ["SQL", "Dashboards"], "description": "Track regional user metrics.", "relevance": 1},
+      {"id": "i4", "title": "Android Kotlin Developer", "skills": ["Kotlin", "Jetpack"], "description": "Build Android apps.", "relevance": 0},
+      {"id": "i5", "title": "Customer Support Agent", "skills": ["Zendesk"], "description": "Resolve support tickets.", "relevance": 0}
+    ]
+  },
+  {
+    "name": "Semantic Paraphrase: E-Commerce & Payments",
+    "profile": {
+      "name": "Candidate J",
+      "email": "j@example.com",
+      "target_role": "Commerce Backend Engineer",
+      "summary": "Implemented atomic inventory locking, online checkout webhooks, and role-based JWT auth in Express and MongoDB.",
+      "tech_skills": ["Express", "MongoDB", "JWT", "Razorpay"]
+    },
+    "offers": [
+      {"id": "j1", "title": "Payments & Checkout Systems Engineer", "skills": [], "description": "Build transactional order processing, payment gateway webhooks, and concurrency-safe stock reservations.", "relevance": 3},
+      {"id": "j2", "title": "Marketplace API Developer", "skills": ["REST", "NoSQL"], "description": "Develop cart, order, and authentication workflows.", "relevance": 2},
+      {"id": "j3", "title": "Technical Support Engineer", "skills": ["APIs", "Logs"], "description": "Debug merchant checkout integrations.", "relevance": 1},
+      {"id": "j4", "title": "Unity 3D Game Developer", "skills": ["Unity", "C#"], "description": "Create mobile games.", "relevance": 0},
+      {"id": "j5", "title": "Office Administrator", "skills": ["Scheduling"], "description": "Manage office operations.", "relevance": 0}
     ]
   }
 ]

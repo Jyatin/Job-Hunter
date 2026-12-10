@@ -3,7 +3,7 @@ import re
 import uuid
 import json
 from fastapi import APIRouter, UploadFile, File, HTTPException, Depends
-from dependencies import get_llm_config, LLMConfig
+from dependencies import get_llm_config, get_user_id, LLMConfig
 from pydantic import BaseModel
 from pypdf import PdfReader
 from io import BytesIO
@@ -56,9 +56,9 @@ async def cv_chat(request: CVChatRequest):
 
 
 @router.get("/latest")
-async def latest_cv():
+async def latest_cv(user_id: str = Depends(get_user_id)):
     """Get the latest CV profile from the database."""
-    cv = get_latest_cv()
+    cv = get_latest_cv(user_id=user_id)
     if cv is None:
         return {"cv": None}
     return {"cv": cv.model_dump()}
@@ -68,7 +68,11 @@ MAX_PDF_BYTES = 10 * 1024 * 1024  # 10 MB
 
 
 @router.post("/import")
-async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_llm_config)):
+async def import_cv(
+    file: UploadFile = File(...),
+    llm: LLMConfig = Depends(get_llm_config),
+    user_id: str = Depends(get_user_id),
+):
     """Extract text from a PDF, parse into CVProfile, save to SQLite and index in ChromaDB."""
     if not (file.filename or "").lower().endswith(".pdf"):
         raise HTTPException(status_code=400, detail="Only PDF files are accepted.")
@@ -119,7 +123,7 @@ async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_l
 
     if profile is None:
         # Fast deterministic fallback if local LLM is unavailable or times out
-        existing = get_latest_cv()
+        existing = get_latest_cv(user_id=user_id)
         lines = [ln.strip() for ln in raw_text.splitlines() if ln.strip()]
         email_m = re.search(r"[\w.+-]+@[\w-]+\.[\w.-]+", raw_text)
         phone_m = re.search(r"(\+?\d[\d\s-]{8,14}\d)", raw_text)
@@ -151,7 +155,7 @@ async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_l
         )
 
     # Preserve social links if LLM omitted them
-    existing_cv = get_latest_cv()
+    existing_cv = get_latest_cv(user_id=user_id)
     if existing_cv:
         if not profile.linkedin:
             profile.linkedin = existing_cv.linkedin
@@ -161,7 +165,7 @@ async def import_cv(file: UploadFile = File(...), llm: LLMConfig = Depends(get_l
             profile.website = existing_cv.website
 
     try:
-        save_cv(profile)
+        save_cv(profile, user_id=user_id)
         cv_rag.index_cv(profile)  # deletes old vectors and re-indexes the new CV
     except Exception as exc:
         raise HTTPException(status_code=500, detail=f"Failed to save or index CV: {exc}")

@@ -36,3 +36,9 @@ def get_llm_config(
     (and the frontend, until it's updated) keep working unchanged.
     """
     return LLMConfig(model=x_llm_model, api_key=x_llm_api_key)
+
+
+def get_user_id(x_session_id: str | None = Header(default=None)) -> str:
+    """Read per-browser/session identifier for data isolation, defaulting to 'default'."""
+    cleaned = (x_session_id or "default").strip()
+    return cleaned[:64] if cleaned else "default"

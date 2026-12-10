@@ -2,18 +2,18 @@
   "dataset_version": "1.1-synthetic-annotated",
   "methodology": "5 synthetic candidate profiles x 5 graded job descriptions (relevance 0-3). Relevant threshold for MRR/P@5/R@5 is rel >= 2.",
   "dataset_size": {
-    "queries": 5,
-    "total_pairs": 25
+    "queries": 10,
+    "total_pairs": 50
   },
-  "rag_mode": "lightweight_cosine",
+  "rag_mode": "sentence_transformers_MiniLM",
   "keyword_baseline": {
-    "ndcg_at_5": 1.0,
+    "ndcg_at_5": 0.9682,
     "mrr": 1.0,
     "precision_at_5": 0.4,
     "recall_at_5": 1.0,
     "cases": [
       {
-        "case": "Full-Stack AI Engineer",
+        "case": "Full-Stack AI Engineer (Exact + Semantic)",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
         "precision_at_5": 0.4,
@@ -81,17 +81,87 @@
           "e4",
           "e5"
         ]
+      },
+      {
+        "case": "Semantic Paraphrase: Serverless Cloud vs Keyword Trap",
+        "ndcg_at_5": 0.7379,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "f2",
+          "f4",
+          "f1",
+          "f3",
+          "f5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: NLP & Semantic Search",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "g1",
+          "g2",
+          "g3",
+          "g4",
+          "g5"
+        ]
+      },
+      {
+        "case": "Exact Stack Discrimination: C++ Systems vs Web",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "h5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: Geospatial Analytics",
+        "ndcg_at_5": 0.9721,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "i1",
+          "i3",
+          "i2",
+          "i4",
+          "i5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: E-Commerce & Payments",
+        "ndcg_at_5": 0.9721,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "j1",
+          "j3",
+          "j2",
+          "j4",
+          "j5"
+        ]
       }
     ]
   },
   "dense_only": {
-    "ndcg_at_5": 0.9944,
+    "ndcg_at_5": 0.9909,
     "mrr": 1.0,
     "precision_at_5": 0.4,
     "recall_at_5": 1.0,
     "cases": [
       {
-        "case": "Full-Stack AI Engineer",
+        "case": "Full-Stack AI Engineer (Exact + Semantic)",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
         "precision_at_5": 0.4,
@@ -114,21 +184,21 @@
           "b1",
           "b3",
           "b2",
-          "b4",
-          "b5"
+          "b5",
+          "b4"
         ]
       },
       {
         "case": "Backend Systems Engineer",
-        "ndcg_at_5": 1.0,
+        "ndcg_at_5": 0.9926,
         "mrr": 1.0,
         "precision_at_5": 0.4,
         "recall_at_5": 1.0,
         "ranked_ids": [
           "c1",
           "c2",
-          "c3",
           "c4",
+          "c3",
           "c5"
         ]
       },
@@ -142,8 +212,8 @@
           "d1",
           "d2",
           "d3",
-          "d4",
-          "d5"
+          "d5",
+          "d4"
         ]
       },
       {
@@ -159,17 +229,87 @@
           "e4",
           "e5"
         ]
+      },
+      {
+        "case": "Semantic Paraphrase: Serverless Cloud vs Keyword Trap",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: NLP & Semantic Search",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "g1",
+          "g2",
+          "g3",
+          "g5",
+          "g4"
+        ]
+      },
+      {
+        "case": "Exact Stack Discrimination: C++ Systems vs Web",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "h5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: Geospatial Analytics",
+        "ndcg_at_5": 0.9721,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "i1",
+          "i3",
+          "i2",
+          "i4",
+          "i5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: E-Commerce & Payments",
+        "ndcg_at_5": 0.9721,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "j1",
+          "j3",
+          "j2",
+          "j5",
+          "j4"
+        ]
       }
     ]
   },
   "hybrid_bm25_rrf": {
-    "ndcg_at_5": 1.0,
+    "ndcg_at_5": 0.9972,
     "mrr": 1.0,
     "precision_at_5": 0.4,
     "recall_at_5": 1.0,
     "cases": [
       {
-        "case": "Full-Stack AI Engineer",
+        "case": "Full-Stack AI Engineer (Exact + Semantic)",
         "ndcg_at_5": 1.0,
         "mrr": 1.0,
         "precision_at_5": 0.4,
@@ -178,8 +318,8 @@
           "a1",
           "a2",
           "a3",
-          "a4",
-          "a5"
+          "a5",
+          "a4"
         ]
       },
       {
@@ -220,8 +360,8 @@
           "d1",
           "d2",
           "d3",
-          "d4",
-          "d5"
+          "d5",
+          "d4"
         ]
       },
       {
@@ -236,6 +376,76 @@
           "e3",
           "e4",
           "e5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: Serverless Cloud vs Keyword Trap",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "f1",
+          "f2",
+          "f3",
+          "f4",
+          "f5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: NLP & Semantic Search",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "g1",
+          "g2",
+          "g3",
+          "g5",
+          "g4"
+        ]
+      },
+      {
+        "case": "Exact Stack Discrimination: C++ Systems vs Web",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "h1",
+          "h2",
+          "h3",
+          "h4",
+          "h5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: Geospatial Analytics",
+        "ndcg_at_5": 1.0,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "i1",
+          "i2",
+          "i3",
+          "i4",
+          "i5"
+        ]
+      },
+      {
+        "case": "Semantic Paraphrase: E-Commerce & Payments",
+        "ndcg_at_5": 0.9721,
+        "mrr": 1.0,
+        "precision_at_5": 0.4,
+        "recall_at_5": 1.0,
+        "ranked_ids": [
+          "j1",
+          "j3",
+          "j2",
+          "j5",
+          "j4"
         ]
       }
     ]
