@@ -329,6 +329,7 @@ sequenceDiagram
 - **Hybrid Search**: Combines exact technical-term **Okapi BM25** (`tokenize_tech` preserving `C++`, `Node.js`, `PostgreSQL`, `CI/CD`, `JWT`) with **dense/cosine retrieval** via **Reciprocal Rank Fusion (RRF)**.
 - **Explainable `score_offers()`**: Scores each job using configurable weights (`semantic=0.35`, `lexical_bm25=0.25`, `rrf=0.15`, `skill_overlap=0.15`, `role_alignment=0.07`, `preference_match=0.03`, plus `0.20` GitHub boost when indexed) and returns `score_breakdown`, `matched_skills`, and `missing_skills`.
 - **Local vs. Cloud Trade-Off**: Locally, `SentenceTransformer("paraphrase-multilingual-MiniLM-L12-v2")` + ChromaDB run 384-dim neural embeddings. In 512 MB cloud containers (`LIGHTWEIGHT_RAG=1`), JobHunter switches to L2-normalized token-frequency cosine similarity + BM25 RRF (`<160 MB` RAM) to avoid OOM, trading off cross-lingual neural synonyms for exact-term speed.
+- **Render Docker Build & Memory Optimization**: Switching the cloud Dockerfile (`f627e45`) from the full ML dependency tree (`788a28d`, `~14 min` build, failed >512 MB OOM) to `requirements.render.txt` + `LIGHTWEIGHT_RAG=1` cut Render deploy times to `1–2 min` while staying within the 512 MB free-tier memory limit.
 
 ### Tool-Using LangGraph Career Agent (`backend/graphs/chat_graph.py`)
 - Multi-step `StateGraph` (`START -> agent -> tools -> agent -> END`, capped at `MAX_TOOL_STEPS = 3`) with `SqliteSaver` (`checkpoints.db`) persistent thread memory.
